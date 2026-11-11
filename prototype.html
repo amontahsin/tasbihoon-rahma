@@ -2169,6 +2169,10 @@ const STATE_V = 26;
 const OFFLINE = !!window.TR_OFFLINE;
 const PRIVACY_URL = window.TR_PRIVACY_URL || "https://tasbihoon.app/privacy";
 if (OFFLINE) document.documentElement.classList.add("offline");
+if (OFFLINE){
+  Object.assign(T.en,{remembered:"Read for {pron} {n} times", grpOthersSub:"Friends, teachers and others you pray for. Remembered in your Friday duas automatically."});
+  Object.assign(T.ar,{remembered:"قُرئ {pron} {n} مرة", grpOthersSub:"أصدقاء ومعلمون وغيرهم ممن تدعو لهم. يُذكرون في أدعية الجمعة تلقائيًا."});
+}
 function offlineState(){
   const b = freshState(), now = new Date();
   return Object.assign(b, {
