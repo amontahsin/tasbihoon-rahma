@@ -1,0 +1,88 @@
+name: Build Android app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+      VERSION_NAME: 1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install
+        run: npm ci
+
+      - name: Build the app files and copy them into Android
+        run: npm run sync
+
+      - name: Load the Play upload key
+        env:
+          KEYSTORE_B64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+            echo "UPLOAD_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+          else
+            echo "No upload key secret yet: the Play Store file (.aab) will be skipped."
+          fi
+
+      - name: Build the test APK and the Play Store bundle
+        working-directory: android
+        env:
+          UPLOAD_STORE_PASSWORD: ${{ secrets.UPLOAD_STORE_PASSWORD }}
+          UPLOAD_KEY_ALIAS: ${{ secrets.UPLOAD_KEY_ALIAS }}
+          UPLOAD_KEY_PASSWORD: ${{ secrets.UPLOAD_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          if [ -n "$UPLOAD_KEYSTORE" ]; then
+            ./gradlew assembleRelease bundleRelease --no-daemon
+          else
+            ./gradlew assembleDebug --no-daemon
+          fi
+
+      - name: Collect the files
+        run: |
+          mkdir -p dist
+          n="tasbihoon-rahma-${VERSION_NAME}"
+          if [ -f android/app/build/outputs/bundle/release/app-release.aab ]; then
+            cp android/app/build/outputs/bundle/release/app-release.aab "dist/$n-playstore.aab"
+            cp android/app/build/outputs/apk/release/app-release.apk "dist/$n.apk"
+          else
+            cp android/app/build/outputs/apk/debug/app-debug.apk "dist/$n-test.apk"
+          fi
+          ls -la dist
+
+      - name: Keep the files on this run
+        uses: actions/upload-artifact@v4
+        with:
+          name: tasbihoon-rahma-${{ env.VERSION_NAME }}
+          path: dist/*
+
+      - name: Publish a release with the files
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION_NAME }}
+          name: Tasbihoon Rahma ${{ env.VERSION_NAME }}
+          body: |
+            - `...-playstore.aab`: upload this to Google Play Console (Release > Create new release).
+            - `.apk`: install directly on an Android phone to test. Android asks you to allow installs from this source the first time.
+          files: dist/*
+          prerelease: true

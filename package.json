@@ -1,0 +1,18 @@
+{
+  "name": "tasbihoon-rahma",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tasbihoon Rahma: dhikr and dua for loved ones who have passed away. Prototype build for testing on Android.",
+  "scripts": {
+    "build": "node tools/build-www.mjs",
+    "sync": "npm run build && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.5.3",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.5.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.5.3"
+  }
+}

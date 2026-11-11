@@ -1,0 +1,8 @@
+{
+  "appId": "com.tasbihoon.rahma",
+  "appName": "Tasbihoon Rahma",
+  "webDir": "www",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "force"
+  }
+}
