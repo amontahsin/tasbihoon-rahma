@@ -13,6 +13,10 @@ Every push to `main` builds the app (see `.github/workflows/android-apk.yml`) an
 
 Until the signing secrets are added, only a test APK is built.
 
+## iPhone (TestFlight)
+
+`.github/workflows/ios-testflight.yml` builds the iPhone app on a GitHub Mac and uploads it to App Store Connect, where it appears under TestFlight. It runs only after these secrets are added: `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64` (an App Store Connect API key with the App Manager role). The app record with bundle ID `com.tasbihoon.rahma` must exist in App Store Connect first.
+
 ## Signing (Google Play upload key)
 
 The workflow reads these repository secrets: `UPLOAD_KEYSTORE_BASE64`, `UPLOAD_STORE_PASSWORD`, `UPLOAD_KEY_ALIAS`, `UPLOAD_KEY_PASSWORD`. The keystore itself is never committed.
