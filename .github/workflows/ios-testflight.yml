@@ -9,6 +9,7 @@ jobs:
   ios:
     runs-on: macos-15
     env:
+      VERSION_NAME: 1.0.${{ github.run_number }}
       ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
