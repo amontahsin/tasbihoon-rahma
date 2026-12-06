@@ -59,17 +59,14 @@ if (process.env.TR_CLOUD) {
     entryPoints: [fileURLToPath(new URL("src/cloud-entry.mjs", root))], outfile: fileURLToPath(new URL("www/cloud.js", root)),
     bundle: true, format: "iife", minify: true, target: ["es2020"], legalComments: "eof", logLevel: "warning",
   });
+  // Either JSON or the "const firebaseConfig = { apiKey: "...", ... };" block exactly as the Firebase console shows it.
   let fb = null;
   const cfgFile = new URL("firebase/web-config.json", root);
-  if (process.env.FIREBASE_WEB_CONFIG) fb = JSON.parse(process.env.FIREBASE_WEB_CONFIG);
-  else if (existsSync(cfgFile)) fb = JSON.parse(readFileSync(cfgFile, "utf8"));
-  if (fb) {
-    const keep = {};
-    for (const k of ["apiKey", "authDomain", "projectId", "storageBucket", "messagingSenderId", "appId"]) {
-      if (typeof fb[k] === "string" && /^[\w.:\-]+$/.test(fb[k])) keep[k] = fb[k];
-    }
-    if (!keep.apiKey || !keep.projectId || !keep.appId) throw new Error("the Firebase web config needs apiKey, projectId and appId");
-    fb = keep;
+  const cfgText = process.env.FIREBASE_WEB_CONFIG || (existsSync(cfgFile) ? readFileSync(cfgFile, "utf8") : "");
+  if (cfgText.trim()) {
+    fb = {};
+    for (const [, k, v] of cfgText.matchAll(/["']?\b(apiKey|authDomain|projectId|storageBucket|messagingSenderId|appId)["']?\s*:\s*["']([\w.:\-]+)["']/g)) fb[k] = v;
+    if (!fb.apiKey || !fb.projectId || !fb.appId) throw new Error("the Firebase web config needs apiKey, projectId and appId");
   }
   const emu = process.env.TR_EMULATOR ? { auth: "http://127.0.0.1:9099", firestoreHost: "127.0.0.1", firestorePort: 8080 } : null;
   cloudHead = `<script>window.TR_CLOUD = true; window.TR_FIREBASE = ${JSON.stringify(fb)};${emu ? ` window.TR_EMULATOR = ${JSON.stringify(emu)};` : ""}</script>\n<script src="cloud.js"></script>\n`;
