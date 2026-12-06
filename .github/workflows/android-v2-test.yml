@@ -93,7 +93,14 @@ jobs:
           name: Version 2 test build ${{ github.run_number }} (not for Google Play)
           body: |
             Test build of version 2: optional account, your list saved in your account, and family sharing.
-            - Install the `.apk` on an Android phone. It is a separate app called "Tasbihoon v2 test" and does not touch the normal Tasbihoon Rahma.
-            - Do not upload this to Google Play. The Play Store file comes only from the main branch.
+
+            How to try it with someone in your family:
+            1. Install the `.apk` on both Android phones. It is a separate app called "Tasbihoon v2 test" and does not touch the normal Tasbihoon Rahma.
+            2. On each phone open Settings, then Account, then Create account.
+            3. First phone: Family tab, give the family a name, press Start a family, then Send the code.
+            4. Second phone: Family tab, Join with a code, and type the 8 digits.
+            5. First phone: Share a loved one with this family. Do some zikr for them on both phones and watch the family total on their page.
+
+            Do not upload this to Google Play. The Play Store file comes only from the main branch.
           files: dist/*
           prerelease: true
