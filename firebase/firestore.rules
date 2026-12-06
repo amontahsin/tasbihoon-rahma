@@ -1,0 +1,174 @@
+rules_version = '2';
+
+// Tasbihoon Rahma, version 2.
+// - A person's own app data (their list, counts, private duas) is readable and writable by them only.
+// - A family circle, its members and its shared loved ones are visible to the circle's members only.
+// - You join a circle only with its current, unexpired invite code, and you can only ever add yourself.
+// - Shared totals can only go up, and each member can only change their own reading count.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function circlePath(cid) { return /databases/$(database)/documents/circles/$(cid); }
+    function memberOf(cid) { return signedIn() && me() in get(circlePath(cid)).data.memberIds; }
+    function ownerOf(cid) { return signedIn() && get(circlePath(cid)).data.owner == me(); }
+    function text(s, max) { return s is string && s.size() > 0 && s.size() <= max; }
+    function optText(d, k, max) { return !(k in d) || d[k] == null || (d[k] is string && d[k].size() <= max); }
+    function sameSet(a, b) { return a.size() == b.size() && a.toSet() == b.toSet(); }
+
+    // ---- one person's own data, synced between their phones.
+    // Each save must build on the copy that is there now (rev goes up by one), so a phone that was offline
+    // cannot overwrite another phone's newer save without first combining it.
+    match /users/{userId}/{document=**} {
+      function stateOK(d) {
+        return d.keys().hasOnly(['data', 'rev', 'dev', 'v', 'at'])
+          && d.data is string && d.data.size() < 900000
+          && d.rev is int && d.rev >= 1;
+      }
+      allow read, delete: if signedIn() && me() == userId;
+      allow create: if signedIn() && me() == userId && stateOK(request.resource.data);
+      allow update: if signedIn() && me() == userId && stateOK(request.resource.data)
+        && request.resource.data.rev == resource.data.rev + 1;
+    }
+
+    // ---- invite codes: looked up one at a time, never listed. Firestore deletes them some time after they expire (TTL on exp).
+    match /invites/{code} {
+      allow get: if signedIn();
+      allow list, update: if false;
+      allow create: if signedIn()
+        && code.matches('^[0-9]{8}$')
+        && request.resource.data.keys().hasOnly(['cid', 'by', 'exp', 'at', 'name', 'who'])
+        && request.resource.data.by == me()
+        && request.resource.data.exp is timestamp
+        && request.resource.data.exp > request.time
+        && request.resource.data.exp < request.time + duration.value(15, 'd')
+        && optText(request.resource.data, 'name', 60)
+        && optText(request.resource.data, 'who', 60)
+        && memberOf(request.resource.data.cid);
+      // whoever made it, the owner, or any member once it is no longer the family's current code
+      allow delete: if signedIn()
+        && (resource.data.by == me() || ownerOf(resource.data.cid)
+            || (memberOf(resource.data.cid) && get(circlePath(resource.data.cid)).data.get('code', '') != code));
+    }
+
+    // ---- family circles
+    match /circles/{cid} {
+      function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+      function newIds() { return request.resource.data.memberIds; }
+      function oldIds() { return resource.data.memberIds; }
+      function entryOK(d, who) {
+        return who in d.members
+          && d.members[who].keys().hasOnly(['name', 'at'])
+          && text(d.members[who].name, 60);
+      }
+      function mapMatchesList(d) { return sameSet(d.members.keys(), d.memberIds); }
+
+      allow read: if signedIn() && me() in resource.data.memberIds;
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['name', 'owner', 'memberIds', 'members', 'code', 'at', 'v'])
+        && request.resource.data.owner == me()
+        && request.resource.data.memberIds == [me()]
+        && mapMatchesList(request.resource.data)
+        && entryOK(request.resource.data, me())
+        && text(request.resource.data.name, 60);
+
+      // The owner renames the circle, sets a new invite code, removes members or hands the circle to another member.
+      // The owner cannot add anyone, and changes no one else's name.
+      function ownerEdit() {
+        let removed = oldIds().toSet().difference(newIds().toSet());
+        return resource.data.owner == me()
+          && changed().hasOnly(['name', 'code', 'memberIds', 'members', 'owner'])
+          && text(request.resource.data.name, 60)
+          && newIds().toSet().difference(oldIds().toSet()).size() == 0
+          && mapMatchesList(request.resource.data)
+          && request.resource.data.members.diff(resource.data.members).affectedKeys().difference(removed).hasOnly([me()])
+          && (!(me() in newIds()) || entryOK(request.resource.data, me()))
+          && request.resource.data.owner in newIds();
+      }
+      // Any member points the family at a new invite code that they made for it.
+      function newCode() {
+        let code = request.resource.data.code;
+        let inv = /databases/$(database)/documents/invites/$(code);
+        return me() in oldIds()
+          && changed().hasOnly(['code'])
+          && code is string && code.matches('^[0-9]{8}$')
+          && exists(inv) && get(inv).data.cid == cid && get(inv).data.by == me();
+      }
+      // A member who is not the owner leaves: they remove only themselves.
+      function leave() {
+        return me() in oldIds() && resource.data.owner != me()
+          && changed().hasOnly(['memberIds', 'members'])
+          && oldIds().toSet().difference(newIds().toSet()) == [me()].toSet()
+          && newIds().toSet().difference(oldIds().toSet()).size() == 0
+          && mapMatchesList(request.resource.data);
+      }
+      // Someone with a valid, unexpired invite code for this circle adds only themselves.
+      function join() {
+        let code = request.resource.data.joinCode;
+        let invPath = /databases/$(database)/documents/invites/$(code);
+        return !(me() in oldIds())
+          && changed().hasOnly(['memberIds', 'members', 'joinCode'])
+          && code is string && code.matches('^[0-9]{8}$')
+          && code == resource.data.get('code', '')
+          && exists(invPath)
+          && get(invPath).data.cid == cid
+          && get(invPath).data.exp > request.time
+          && newIds() == oldIds().concat([me()])
+          && newIds().size() <= 50
+          && request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([me()])
+          && entryOK(request.resource.data, me())
+          && mapMatchesList(request.resource.data);
+      }
+      // A member changes the name the family sees for them.
+      function renameSelf() {
+        return me() in oldIds()
+          && changed().hasOnly(['members'])
+          && request.resource.data.members.diff(resource.data.members).affectedKeys().hasOnly([me()])
+          && entryOK(request.resource.data, me())
+          && mapMatchesList(request.resource.data);
+      }
+      allow update: if signedIn() && (ownerEdit() || newCode() || leave() || join() || renameSelf());
+      allow delete: if signedIn() && resource.data.owner == me();
+
+      // ---- loved ones shared with the circle
+      match /people/{pid} {
+        function fieldsOK(d) {
+          return d.keys().hasOnly(['en', 'ar', 'rel', 'g', 'death', 'burial', 'addedBy', 'total', 'duas', 'readers', 'at'])
+            && text(d.en, 80) && optText(d, 'ar', 80) && optText(d, 'rel', 20) && optText(d, 'g', 2) && optText(d, 'burial', 20)
+            && (!('death' in d) || d.death == null || d.death is map)
+            && d.total is int && d.duas is int && d.readers is map;
+        }
+        allow read: if memberOf(cid);
+        allow create: if memberOf(cid)
+          && pid.size() <= 40
+          && fieldsOK(request.resource.data)
+          && request.resource.data.addedBy == me()
+          && request.resource.data.total == 0
+          && request.resource.data.duas == 0
+          && request.resource.data.readers.size() == 0;
+        // the details are edited by whoever shared the person, or by the owner
+        function editDetails() {
+          return (resource.data.addedBy == me() || ownerOf(cid))
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['en', 'ar', 'rel', 'g', 'death', 'burial'])
+            && fieldsOK(request.resource.data);
+        }
+        // any member adds what they read: totals only go up, and only their own reader entry changes
+        function addReading() {
+          let d = request.resource.data;
+          let o = resource.data;
+          return d.diff(o).affectedKeys().hasOnly(['total', 'duas', 'readers'])
+            && d.total is int && d.duas is int
+            && d.total >= o.total && d.duas >= o.duas
+            && d.total - o.total <= 100000 && d.duas - o.duas <= 1000
+            && d.readers.diff(o.readers).affectedKeys().hasOnly([me()])
+            && d.readers[me()] is int
+            && d.readers[me()] >= o.readers.get(me(), 0);
+        }
+        allow update: if memberOf(cid) && (editDetails() || addReading());
+        allow delete: if memberOf(cid) && (resource.data.addedBy == me() || ownerOf(cid));
+      }
+    }
+  }
+}

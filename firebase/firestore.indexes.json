@@ -1,0 +1,6 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    { "collectionGroup": "invites", "fieldPath": "exp", "ttl": true, "indexes": [] }
+  ]
+}

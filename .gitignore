@@ -9,3 +9,7 @@ android/capacitor-cordova-android-plugins/build/
 dist/
 *.jks
 *.keystore
+www/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log

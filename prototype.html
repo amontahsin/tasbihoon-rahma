@@ -985,6 +985,7 @@ p{margin:0}
 .bcell .bs{font-size:.72em}
 /* installed app mode */
 html.offline .tabbar{grid-template-columns:repeat(4,1fr)!important}
+html.offline.cloud .tabbar{grid-template-columns:repeat(5,1fr)!important}
 html.appmode,html.appmode body{margin:0;height:100%;background:var(--bg);overflow:hidden}
 html.appmode .page{max-width:none;padding:0;margin:0;height:100%}
 html.appmode .page>*:not(.stage){display:none!important}
@@ -1186,6 +1187,27 @@ html.offline .pstats{grid-template-columns:repeat(2,1fr)}
 .ayah .mean{line-height:1.55}
 .readresume{position:sticky;top:6px;z-index:3;display:block;width:100%;border:0;border-radius:14px;background:var(--ink);color:var(--bg);font-size:.8em;font-weight:600;padding:10px 14px;text-align:center;cursor:pointer;box-shadow:var(--sh-2)}
 .sheet-body .sample{margin:16px 0 6px;text-align:center}
+/* version 2: account and family */
+.cerr{color:#B3261E;font-weight:600;font-size:.95em;margin:0}
+.app.force-night .cerr,.app.force-night .syncline.error{color:#F2867C}
+@media (prefers-color-scheme: dark){ .app:not(.force-day) .cerr,.app:not(.force-day) .syncline.error{color:#F2867C} }
+.syncline.error{color:#B3261E}
+.codein{font-size:1.7em;letter-spacing:.2em;text-align:center;font-weight:700}
+.famtag{font-weight:700;color:var(--lamp-ink)}
+.famcard,.famcodecard,.famnew,.famtot{display:flex;flex-direction:column;gap:8px}
+.famhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.famhead h2{font-size:1.35em;margin:0;min-width:0;overflow-wrap:anywhere}
+.famhead .chip,.fammem .chip,div.person .chip{min-height:44px;padding:6px 14px;flex:none;display:inline-flex;align-items:center;gap:6px}
+.fammem{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.fammem:last-child{border-bottom:0}
+.fammem .tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.fammem .nm{font-weight:700;overflow-wrap:anywhere}
+.famcode{font-size:2.1em;font-weight:800;letter-spacing:.12em;text-align:center;direction:ltr;padding:4px 0}
+.famsw{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}
+.famsw .chip{flex:none}
+.acctme{display:flex;align-items:center;gap:12px}
+.acctme .tx{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}
+div.person{cursor:default}
 </style>
 
 <div class="page">
@@ -2279,8 +2301,10 @@ const TR_APP = !!(window.TR_APP || window.Capacitor);
 const STATE_V = 27;
 const STORE_URL = window.TR_STORE_URL || "", CONTACT = window.TR_CONTACT || "", APP_VER = window.TR_VERSION || "1.0";
 const OFFLINE = !!window.TR_OFFLINE;
+const CLOUD = !!(window.TR_CLOUD && TR_APP);   /* version 2: account, sync and family (see the end of the file) */
 const PRIVACY_URL = window.TR_PRIVACY_URL || "https://tasbihoon.app/privacy";
 if (OFFLINE) document.documentElement.classList.add("offline");
+if (CLOUD) document.documentElement.classList.add("cloud");
 Object.assign(T.en,{
   friIn1:"Friday is tomorrow. Get ready to remember them.", myWeek:"last 7 days",
   editPerson:"Edit details", editTitle:"Edit details", removePerson:"Remove {name} from my list", removeAskT:"Remove {name}?",
@@ -2424,6 +2448,7 @@ function saveNow(force){
   try { js = JSON.stringify({v:STATE_V, s:S}, (k,v)=> (k==="autoTimer"||k==="count"||k==="toast"||k==="stack") ? undefined : v); } catch(e){ return; }
   try { localStorage.setItem("tr_state", js); } catch(e){}
   const now = Date.now(); if (mirrorOK && (force === true || now - mirrorAt > 5000)){ mirrorAt = now; plg("Preferences","set",{key:"tr_state", value:js}); }
+  cloudDirty();
 }
 function saveState(){ if (!TR_APP || saveT) return; saveT = setTimeout(saveNow, 400); }
 
@@ -3408,7 +3433,7 @@ R["today-done"] = () => {
 function personRow(p){ return `<button class="person" data-act="person" data-arg="${p.id}">
       <span class="monogram">${esc(initials(pname(p)))}</span>
       <span class="tx"><span class="nm">${esc(pname(p))}</span>
-      <span class="st">${relName(p.rel)}${p.death?" · "+esc(shortWhen(p.death)):""}</span>
+      <span class="st">${relName(p.rel)}${p.death?" · "+esc(shortWhen(p.death)):""}${CLOUD&&p.fam?` · <span class="famtag">${esc(famName(p.fam))}</span>`:""}</span>
       <span class="st tnum">${rememberedLine(p)}</span></span>
       <span class="chev" style="color:var(--muted)">${IC.chev}</span></button>`; }
 function othersCount(){ return S.people.filter(p=>!isFamily(p)).length + S.publicNames.length; }
@@ -3461,6 +3486,7 @@ R.person = () => {
         <div class="small tnum">${t("fnBy",{p:n(f.by)})}</div>
         <div class="fn-since tnum"><span>${S.lang==="ar"?t("sinceThen",{pron:g==="f"?"لها":"له"}):t("sinceThen",{pron:enPron})}</span><b>${n(p.total)}</b></div>
       </section>`; })()}
+    ${CLOUD?famPersonCard(p):""}
     ${duaMeter(p)}
     ${privSection(p)}
     ${S.request && S.request.personId===p.id ? ameenList(S.request, false) : ""}
@@ -3480,6 +3506,7 @@ R.person = () => {
 
 R.add = () => {
   const a = S.add; const needG = a.rel && !REL_G[a.rel]; const ed = S.editId ? person(S.editId) : null;
+  if (CLOUD && ed && famLocked(ed)) return famEditView(ed);
   return `${topbar(backBtn())}
     <h1 class="disp h1">${ed?t("editTitle"):t("addTitle")}</h1>
     <div class="field"><label for="a-name">${t("nameLabel")}</label>
@@ -3494,7 +3521,8 @@ R.add = () => {
       <div class="chips">${BURIAL.map(b=>`<button class="chip" data-act="aburial" data-arg="${b}" aria-pressed="${a.burial===b}">${t("burial_"+b)}</button>`).join("")}</div></div>
     ${ed?"":`<p class="small">${t("addHint")}</p>`}
     <button class="btn primary" data-act="save-add">${t("save")}</button>
-    ${ed?(S.delAsk?`<div class="notice delask"><span class="tt">${t("removeAskT",{name:esc(pname(ed))})}</span><p>${t("removeAsk")}</p><div class="pcode-actions"><button class="btn quiet" data-act="del-cancel">${t("removeNo")}</button><button class="btn danger" data-act="del-person">${t("removeYes")}</button></div></div>`:`<button class="btn text delbtn" data-act="del-ask">${t("removePerson",{name:esc(pname(ed))})}</button>`):""}`;
+    ${ed?(S.delAsk?`<div class="notice delask"><span class="tt">${t("removeAskT",{name:esc(pname(ed))})}</span><p>${t("removeAsk")}</p>${CLOUD&&ed.fam?`<p>${esc(t("removeAskFam",{name:pname(ed),fam:famName(ed.fam)}))}</p>`:""}<div class="pcode-actions"><button class="btn quiet" data-act="del-cancel">${t("removeNo")}</button><button class="btn danger" data-act="del-person">${t("removeYes")}</button></div></div>`:`<button class="btn text delbtn" data-act="del-ask">${t("removePerson",{name:esc(pname(ed))})}</button>`):""}
+    ${CLOUD&&ed&&ed.fam?`<button class="btn text delbtn" data-act="ed-unshare">${esc(t("edUnshare",{fam:famName(ed.fam)}))}</button>`:""}`;
 };
 function dateFields(a){
   const precs = [["day",t("pr_day")],["month",t("pr_month")],["year",t("pr_year")],["none",t("pr_none")]];
@@ -3539,7 +3567,7 @@ ${window.TR_OFFLINE?"":`<div class="field"><span class="kicker">${t("dailyRemind
     </div>
     <div class="field"><span class="kicker">${t("hijriAdj")}</span>${seg("hadj",String(S.hijriAdj||0),[["-1",t("hadj_m")],["0",t("hadj_0")],["1",t("hadj_p")]],"c3")}<span class="small">${t("hijriAdjSub")}</span></div>
     <button class="bigrow" data-act="go" data-arg="about"><span class="ic">${IC.moon.replace('width="28" height="28"','width="24" height="24"')}</span><span class="tx"><span class="tt">${t("aboutT")}</span><span class="st">${t("aboutSub")}</span></span><span class="chev">${IC.chev}</span></button>
-    ${OFFLINE?`<div class="card acct"><a class="linkrow" href="${PRIVACY_URL}" target="_blank" rel="noopener"><span>${t("acctPrivacy")}</span>${IC.chev.replace('width="22" height="22"','width="18" height="18"')}</a></div>
+    ${OFFLINE?`${CLOUD?acctRow():""}<div class="card acct"><a class="linkrow" href="${PRIVACY_URL}" target="_blank" rel="noopener"><span>${t("acctPrivacy")}</span>${IC.chev.replace('width="22" height="22"','width="18" height="18"')}</a></div>
     <p class="small">${t("offlineNote")}</p>`:`<div class="field"><span class="kicker">${t("acct")}</span>
     ${S.signedIn ? `<div class="card acct">
       <div class="acct-head"><span class="otp-ic sm">${S.signedIn==="Email"?"@":S.signedIn==="Apple"?"":S.signedIn==="Google"?"G":IC.wa}</span><span><b style="display:block">${t("acctSigned",{via:S.signedIn})}</b><span class="small tnum" dir="ltr">${S.signedIn==="WhatsApp"||S.signedIn==="SMS"?esc(S.cc+" "+S.phone.replace(/\d{3}(\d{4})$/,"••• $1")):"amna@example.com"}</span></span></div>
@@ -4099,6 +4127,7 @@ const WEB_SCREENS = new Set(["j-invite","j-counter"]);
 function isWeb(){ return WEB_SCREENS.has(S.screen) || ((S.screen==="first-night"||S.screen==="signup"||S.screen==="otp"&&S.otpFor!=="delete"||S.screen==="done"||S.screen==="duas"||S.screen==="duas-done") && S.stack.some(x=>x.screen==="j-invite"||x.screen==="j-dua-chat")); }
 
 const V1_SCREENS = new Set(["welcome","home","myzikr","loved","friday","person","add","settings","about","profile","badges","today-setup","dz-setup","counter","duas","duas-done","today-done","series-done"]);
+if (CLOUD){ ["account","fam","fam-join"].forEach(x => V1_SCREENS.add(x)); TAB_SCREENS.fam = "fam"; }
 function blankAdd(){ return {name:"",rel:"",g:"",prec:"",cal:"g",y:"",m:"",d:"",burial:""}; }
 function go(screen, push=true){
   if (OFFLINE && !V1_SCREENS.has(screen)) return;
@@ -4152,12 +4181,12 @@ function tap(){
     const p = person(c.personId); if (p) p.total++;
     if (c.total >= c.goal && !c.celebrated){ c.celebrated = true; finishCircle(); return; }
   } else if (C.kind==="person"){
-    const p = person(C.personId); if (p) p.total++; S.myZikr++;
+    const p = person(C.personId); if (p){ p.total++; famCredit(p,1,0); } S.myZikr++;
   } else if (C.kind==="self"){
     const k = C.items[C.idx].key; const c = S.my.counts[k] || (S.my.counts[k] = {d:0,t:0}); c.d++; c.t++; S.myZikr++;
   } else if (C.kind==="today" || C.kind==="series" || C.kind==="custom" || C.kind==="dz" || C.kind==="combo"){
     if (C.kind==="combo"){ const k = C.items[C.idx].key; const c = S.my.counts[k] || (S.my.counts[k] = {d:0,t:0}); c.d++; c.t++; }
-    if (C.kind==="custom"||C.kind==="dz"){ const pp = person(C.personId); if (pp) pp.total++; }
+    if (C.kind==="custom"||C.kind==="dz"){ const pp = person(C.personId); if (pp){ pp.total++; famCredit(pp,1,0); } }
     const item = C.items[C.idx];
     if (C.kind==="series") S.fri.total++;
     if (C.kind==="today") S.todayDone++;
@@ -4185,7 +4214,7 @@ function undo(){
   C.mine--;
   if (C.kind==="circle" || C.kind==="joiner"){ S.circle.total = Math.max(0, S.circle.total-1); const p=person(S.circle.personId); if(p) p.total--; }
   else S.myZikr = Math.max(0, S.myZikr-1);
-  if (C.kind==="person"||C.kind==="dz"||C.kind==="custom"){ const p = person(C.personId); if (p) p.total = Math.max(0, p.total-1); }
+  if (C.kind==="person"||C.kind==="dz"||C.kind==="custom"){ const p = person(C.personId); if (p){ p.total = Math.max(0, p.total-1); famCredit(p,-1,0); } }
   if (C.kind==="today"){ S.todayDone = Math.max(0, S.todayDone-1); }
   if (C.kind==="series"){ S.fri.total = Math.max(0, S.fri.total-1); }
   if (C.kind==="self"||C.kind==="combo"){ const c = S.my.counts[C.items[C.idx].key]; if (c){ c.d = Math.max(0,c.d-1); c.t = Math.max(0,c.t-1); } }
@@ -4264,12 +4293,13 @@ function render(resetScroll){
   nb.innerHTML = (tab && scr!=="home") ? ongoingStrip() : "";
   tabbar.hidden = !tab;
   if (tab){
-    tabbar.innerHTML = [["home",IC.home],["myzikr",IC.beads.replace(/width="\d+" height="\d+"/,'width="24" height="24"')],["loved",IC.people],...(OFFLINE?[]:[["family",IC.family]]),["friday",IC.moon.replace('width="28" height="28"','width="26" height="26"')]].map(([k,ic]) =>
+    tabbar.innerHTML = [["home",IC.home],["myzikr",IC.beads.replace(/width="\d+" height="\d+"/,'width="24" height="24"')],["loved",IC.people],...(CLOUD?[["fam",IC.family]]:OFFLINE?[]:[["family",IC.family]]),["friday",IC.moon.replace('width="28" height="28"','width="26" height="26"')]].map(([k,ic]) =>
       `<button type="button" data-act="tab" data-arg="${k}" ${tab===k?'aria-current="page"':""}>${ic}<span>${t(k)}</span><span class="tab-dot"></span></button>`).join("");
   }
   renderNotes();
   syncTries();
   saveState();
+  cloudTick();
 }
 
 function playEnter(dir){
@@ -4635,7 +4665,7 @@ const A = {
   "duas-close": () => { const pid = S.duaSeq && S.duaSeq.personId; back(); },
   "dua-prev": () => { S.duaSeq.idx = Math.max(0, S.duaSeq.idx-1); S.navDir = "back"; render(true); },
   "ameen-next": () => {
-    const p = person(S.duaSeq.personId); if (!p) return goHome(); p.duas = (p.duas||0) + 1; S.myAmeen = (S.myAmeen||0) + 1; vibrate();
+    const p = person(S.duaSeq.personId); if (!p) return goHome(); p.duas = (p.duas||0) + 1; famCredit(p,0,1); S.myAmeen = (S.myAmeen||0) + 1; vibrate();
     if (S.request && S.request.personId===p.id) S.request.ameens++;
     const btn = screenEl.querySelector(".ameen-btn"); if (btn) anim(btn,[{transform:"scale(.94)"},{transform:"scale(1.03)"},{transform:"none"}],{duration:380});
     const list = duaSeqList(p);
@@ -4679,7 +4709,7 @@ const A = {
     const a = S.add; if (OFFLINE && !a.name.trim()) return toast(t("nameFirst")); const nm = a.name.trim() || (S.lang==="ar" ? "علي رضا" : "Ali Raza");
     const g = REL_G[a.rel] || a.g || "m";
     const death = deathFrom(a);
-    if (S.editId){ const p = person(S.editId); if (p){ p.en = nm; p.ar = nm; p.rel = a.rel||"other"; p.g = g; p.death = death; p.burial = a.burial; }
+    if (S.editId){ const p = person(S.editId); if (p){ if (famLocked(p)) p.rel = a.rel||p.rel; else { p.en = nm; p.ar = nm; p.rel = a.rel||"other"; p.g = g; p.death = death; p.burial = a.burial; famPushEdit(p); } }
       S.editId = null; S.delAsk = false; S.add = blankAdd(); back(); toast(t("savedToast")); return; }
     S.people.push({id:"p"+Date.now(),en:nm,ar:nm,rel:a.rel||"other",g,death,burial:a.burial,total:0,by:0,rem:{yearly:!!death && death.prec==="day"}});
     S.add = {name:"",rel:"",g:"",prec:"",cal:"g",y:"",m:"",d:"",burial:""};
@@ -4693,7 +4723,7 @@ const A = {
   "del-ask": () => { S.delAsk = true; render(false); setTimeout(()=>{ const el = screenEl.querySelector(".delask"); if (el && el.scrollIntoView) el.scrollIntoView({block:"end"}); }, 30); },
   "del-cancel": () => { S.delAsk = false; render(false); },
   "del-person": () => { const p = person(S.editId); if (!p) return; const nm = pname(p);
-    S.people = S.people.filter(x=>x.id!==p.id);
+    S.people = S.people.filter(x=>x.id!==p.id); if (CLOUD && p.fpid) S.famHidden = (S.famHidden||[]).concat(p.fpid);
     if (S.friSurah.pid===p.id) S.friSurah.pid = null; if (S.dz && S.dz.personId===p.id) S.dz.personId = null;
     if (S.duaSeq && S.duaSeq.personId===p.id) S.duaSeq = {personId:null, idx:0};
     S.personId = null; S.editId = null; S.delAsk = false; S.add = blankAdd(); S.stack = []; S.screen = "loved"; S.navDir = "back"; render(true); toast(t("removedToast",{name:nm})); },
@@ -4750,11 +4780,597 @@ app.addEventListener("input", e => {
   if (k) S[o][k] = e.target.value; else S[o] = e.target.value;
 });
 
+/* ================================================================== version 2: account, sync and family
+   Only in a build made with the cloud layer (TR_CLOUD and www/cloud.js). In the offline build CLOUD is false and none of this runs.
+   - Your own list is kept on the phone first. When you are signed in, a copy goes to your account, so it comes back on a new phone.
+   - A family shares loved ones. Each person reads on their own phone; the family sees the total.
+   - Family counts and personal changes made offline are kept and sent later. */
+var CS = null, cloud = null, SY = null, FAM = null;
+if (CLOUD){
+  Object.assign(T.en,{
+    fam:"Family", acctT:"Account", acctRowSubOut:"Optional. Keep your list safe and share it with family.", acctRowSubIn:"Signed in as {name}",
+    acLead:"With an account, your list and counts are also kept in your account, so they come back on a new phone. You can share loved ones with your family too.",
+    acSignIn:"Sign in", acCreate:"Create account", acName:"Your name", acNameHint:"Your family will see this name.", acEmail:"Email", acPass:"Password", acPassHint:"At least 6 characters.",
+    acForgot:"Forgot your password?", acResetSent:"If there is an account for {email}, we sent it a link to choose a new password.", acEmailFirst:"Type your email first.",
+    acWait:"Please wait…", acOptional:"An account is optional. Without one, everything stays on this phone.",
+    acSaveName:"Save name", acNameSaved:"Your name was saved.", acSignedIn:"You are signed in.",
+    syLoading:"Loading your account…", sySaving:"Saving to your account…", sySaved:"Your list is saved in your account.",
+    syOffline:"No internet. Your changes are kept on this phone and saved when you are online.", syError:"Could not save to your account. It will try again.",
+    acOut:"Sign out", acOutNote:"Your list stays on this phone after you sign out.", acOutDone:"You are signed out. Your list is still on this phone.", tapAgainOut:"Tap again to sign out",
+    acDel:"Delete my account", acDelT:"Delete your account?",
+    acDelBody:"Your account, the copy of your list in it and your place in your families are deleted. Loved ones you shared stay with the family. Your list stays on this phone. This cannot be undone.",
+    acDelPass:"Type your password to confirm", acDelYes:"Delete account", acDelNo:"Keep my account", acDelDone:"Your account was deleted. Your list is still on this phone.",
+    chT:"Your account already has a list", chBody:"This phone has a list too. What should happen?", chBoth:"Combine both lists", chBothSub:"Everyone from both lists is kept. For each count, the higher number is kept.",
+    chAcct:"Use my account's list", chPhone:"Use this phone's list", chDone:"Done. Your list will be kept in your account.",
+    erEmail:"That email address does not look right.", erPass:"Use a password of at least 6 characters.", erInUse:"There is already an account with this email. Sign in instead.",
+    erWrong:"The email or password is not right.", erMany:"Too many tries. Please wait a few minutes and try again.", erNet:"No internet connection. Please try again when you are online.",
+    erOther:"Something went wrong. Please try again.", erName:"Type your name.", erNotSet:"Accounts are not switched on in this version of the app yet.",
+    fmLeadOut:"Share your loved ones with your family. Everyone reads for them on their own phone, and you all see what the family has read together.",
+    fmSignIn:"Sign in or create an account", fmNoneT:"Start a family or join one", fmNewName:"Family name", fmNewPh:"For example, The Ahmed family", fmNameFirst:"Type a name for the family.",
+    fmCreate:"Start a family", fmJoin:"Join with a code", fmJoinSub:"Someone in your family sends you an 8-digit code.",
+    fmMembers:"Members ({n})", fmYou:"you", fmOwner:"Owner", fmPeople:"Shared loved ones", fmPeopleEmpty:"No one is shared yet. Share a loved one so the family can read for them together.",
+    fmTogether:"Together: {n} zikr · {d} · {k}", fmDuas1:"1 dua", fmDuasN:"{n} duas", fmPeople1:"1 person", fmPeopleN:"{n} people", fmShareP:"Share a loved one with this family", fmPickNone:"Everyone in your list is already shared. Add a loved one first.",
+    fmShared:"{name} is now shared with {fam}.", fmHidden:"Not in your list", fmUnhide:"Add to my list",
+    fmCode:"Invite code", fmCodeSub:"A code works for 14 days. Anyone who has it can join, so send it only to family.", fmSendCode:"Send the code", fmNewCode:"Make a new code",
+    fmNewCodeDone:"New code made. The old code no longer works.",
+    fmInviteMsg:"Assalamu alaikum. Join our family \"{fam}\" in Tasbihoon Rahma, so we can read and make dua for our loved ones together.\n\nOpen the app, tap Family, then \"Join with a code\", and type: {code}",
+    fmLeave:"Leave this family", tapAgainLeave:"Tap again to leave the family", fmLeft:"You left {fam}. Its loved ones stay in your list.",
+    fmRename:"Rename", fmRenameSave:"Save", fmRemove:"Remove", tapAgainRemove:"Tap again to remove {name}", fmRemoved:"{name} was removed. A new invite code was made.",
+    fmOnline:"You need an internet connection for this.", fmCreated:"Your family is ready. Send the code to invite them.", fmAnother:"Start or join another family",
+    jnT:"Join a family", jnLead:"Type the 8-digit code that someone in your family sent you. You can also paste it.", jnFound:"{who} invited you to {fam}", jnFound0:"You are invited to {fam}",
+    jnYourName:"Your name in this family", jnBtn:"Join", jnBad:"That code did not work. Check it, or ask for a new one.", jnExpired:"That code has expired. Ask for a new one.",
+    jnDone:"You joined {fam}.", jnAlready:"You are already in {fam}.",
+    pfShared:"Shared with {fam}", pfBy:"Shared by {who}", pfByMe:"Shared by you", pfShareWith:"Share with {fam}",
+    edLocked:"{who} shared {name} with {fam}. Only they or the family's owner can change the name and dates. The relation is yours only.",
+    edUnshare:"Stop sharing with {fam}", tapAgainUnshare:"Tap again to stop sharing", edUnshared:"{name} is no longer shared. They stay in your list.",
+    removeAskFam:"{name} stays shared with {fam}.",
+    wl3:"No account needed. You can add one any time.", pr3:"An account is optional. Without one, everything you add stays on this phone.",
+    offlineNote:"Without an account, everything you add stays on this phone.", myPrivate:"Private. Only you can see it."
+  });
+  Object.assign(T.ar,{
+    fam:"العائلة", acctT:"الحساب", acctRowSubOut:"اختياري. احفظ قائمتك وشاركها مع عائلتك.", acctRowSubIn:"مسجّل باسم {name}",
+    acLead:"مع الحساب تُحفظ قائمتك وأعدادك في حسابك أيضًا، فتعود إليك على هاتف جديد. ويمكنك كذلك مشاركة أحبّتك مع عائلتك.",
+    acSignIn:"تسجيل الدخول", acCreate:"إنشاء حساب", acName:"اسمك", acNameHint:"سيرى أفراد عائلتك هذا الاسم.", acEmail:"البريد الإلكتروني", acPass:"كلمة المرور", acPassHint:"٦ أحرف على الأقل.",
+    acForgot:"نسيت كلمة المرور؟", acResetSent:"إن كان هناك حساب للبريد {email} فقد أرسلنا إليه رابطًا لاختيار كلمة مرور جديدة.", acEmailFirst:"اكتب بريدك الإلكتروني أولًا.",
+    acWait:"لحظة من فضلك…", acOptional:"الحساب اختياري. من دونه يبقى كل شيء على هذا الهاتف.",
+    acSaveName:"حفظ الاسم", acNameSaved:"تم حفظ اسمك.", acSignedIn:"تم تسجيل الدخول.",
+    syLoading:"جارٍ تحميل حسابك…", sySaving:"جارٍ الحفظ في حسابك…", sySaved:"قائمتك محفوظة في حسابك.",
+    syOffline:"لا يوجد إنترنت. تبقى تغييراتك على هذا الهاتف وتُحفظ عند الاتصال.", syError:"تعذّر الحفظ في حسابك. ستتم المحاولة مجددًا.",
+    acOut:"تسجيل الخروج", acOutNote:"تبقى قائمتك على هذا الهاتف بعد تسجيل الخروج.", acOutDone:"تم تسجيل الخروج. قائمتك ما زالت على هذا الهاتف.", tapAgainOut:"اضغط مرة أخرى لتسجيل الخروج",
+    acDel:"حذف حسابي", acDelT:"حذف حسابك؟",
+    acDelBody:"سيُحذف حسابك ونسخة قائمتك فيه ومكانك في عائلاتك. يبقى من شاركتهم من أحبّتك مع العائلة، وتبقى قائمتك على هذا الهاتف. لا يمكن التراجع عن ذلك.",
+    acDelPass:"اكتب كلمة المرور للتأكيد", acDelYes:"حذف الحساب", acDelNo:"إبقاء حسابي", acDelDone:"حُذف حسابك. قائمتك ما زالت على هذا الهاتف.",
+    chT:"في حسابك قائمة محفوظة", chBody:"وعلى هذا الهاتف قائمة أيضًا. ماذا تريد؟", chBoth:"ادمج القائمتين", chBothSub:"يبقى الجميع من القائمتين، ولكل عدد يُؤخذ الأكبر.",
+    chAcct:"استخدم قائمة حسابي", chPhone:"استخدم قائمة هذا الهاتف", chDone:"تم. ستُحفظ قائمتك في حسابك.",
+    erEmail:"عنوان البريد الإلكتروني غير صحيح.", erPass:"استخدم كلمة مرور من ٦ أحرف على الأقل.", erInUse:"يوجد حساب بهذا البريد. سجّل الدخول بدلًا من ذلك.",
+    erWrong:"البريد الإلكتروني أو كلمة المرور غير صحيحة.", erMany:"محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.", erNet:"لا يوجد اتصال بالإنترنت. حاول مجددًا عند الاتصال.",
+    erOther:"حدث خطأ. حاول مجددًا.", erName:"اكتب اسمك.", erNotSet:"الحسابات غير مفعّلة في هذا الإصدار من التطبيق بعد.",
+    fmLeadOut:"شارك أحبّتك مع عائلتك. يقرأ كلٌّ منكم لهم على هاتفه، وترون جميعًا ما قرأته العائلة معًا.",
+    fmSignIn:"سجّل الدخول أو أنشئ حسابًا", fmNoneT:"ابدأ عائلة أو انضم إلى واحدة", fmNewName:"اسم العائلة", fmNewPh:"مثلًا: عائلة أحمد", fmNameFirst:"اكتب اسمًا للعائلة.",
+    fmCreate:"ابدأ عائلة", fmJoin:"انضم برمز", fmJoinSub:"يرسل لك أحد أفراد عائلتك رمزًا من ٨ أرقام.",
+    fmMembers:"الأعضاء ({n})", fmYou:"أنت", fmOwner:"المشرف", fmPeople:"الأحبّة المشتركون", fmPeopleEmpty:"لم يُشارَك أحد بعد. شارك أحد أحبّتك لتقرأ له العائلة معًا.",
+    fmTogether:"معًا: الذكر {n} · {d} · {k}", fmDuas1:"الأدعية {n}", fmDuasN:"الأدعية {n}", fmPeople1:"المشاركون {n}", fmPeopleN:"المشاركون {n}", fmShareP:"شارك أحد أحبّتك مع هذه العائلة", fmPickNone:"كل من في قائمتك مشارَك بالفعل. أضف أحدًا أولًا.",
+    fmShared:"تمت مشاركة {name} مع {fam}.", fmHidden:"ليس في قائمتك", fmUnhide:"أضِف إلى قائمتي",
+    fmCode:"رمز الدعوة", fmCodeSub:"يعمل الرمز ١٤ يومًا. يستطيع أي شخص لديه الرمز أن ينضم، فأرسله لعائلتك فقط.", fmSendCode:"أرسل الرمز", fmNewCode:"أنشئ رمزًا جديدًا",
+    fmNewCodeDone:"أُنشئ رمز جديد. الرمز القديم لم يعد يعمل.",
+    fmInviteMsg:"السلام عليكم. انضم إلى عائلتنا «{fam}» في تطبيق تسبيحون رحمة، لنقرأ وندعو لأحبّتنا معًا.\n\nافتح التطبيق، ثم «العائلة»، ثم «انضم برمز»، واكتب: {code}",
+    fmLeave:"مغادرة هذه العائلة", tapAgainLeave:"اضغط مرة أخرى لمغادرة العائلة", fmLeft:"غادرت {fam}. يبقى أحبّتها في قائمتك.",
+    fmRename:"إعادة التسمية", fmRenameSave:"حفظ", fmRemove:"إزالة", tapAgainRemove:"اضغط مرة أخرى لإزالة {name}", fmRemoved:"أُزيل {name}، وأُنشئ رمز دعوة جديد.",
+    fmOnline:"تحتاج إلى اتصال بالإنترنت لذلك.", fmCreated:"عائلتك جاهزة. أرسل الرمز لدعوتهم.", fmAnother:"ابدأ عائلة أخرى أو انضم إليها",
+    jnT:"الانضمام إلى عائلة", jnLead:"اكتب الرمز المكوّن من ٨ أرقام الذي أرسله لك أحد أفراد عائلتك، أو الصقه.", jnFound:"دعاك {who} إلى {fam}", jnFound0:"أنت مدعو إلى {fam}",
+    jnYourName:"اسمك في هذه العائلة", jnBtn:"انضمام", jnBad:"لم ينجح هذا الرمز. تحقّق منه أو اطلب رمزًا جديدًا.", jnExpired:"انتهت صلاحية هذا الرمز. اطلب رمزًا جديدًا.",
+    jnDone:"انضممت إلى {fam}.", jnAlready:"أنت بالفعل في {fam}.",
+    pfShared:"مشارَك مع {fam}", pfBy:"شاركه {who}", pfByMe:"مشارَك منك", pfShareWith:"شارك مع {fam}",
+    edLocked:"شارك {who} {name} مع {fam}. لا يغيّر الاسم والتواريخ إلا هو أو مشرف العائلة. أما صلة القرابة فتخصّك وحدك.",
+    edUnshare:"إيقاف المشاركة مع {fam}", tapAgainUnshare:"اضغط مرة أخرى لإيقاف المشاركة", edUnshared:"لم يعد {name} مشارَكًا، ويبقى في قائمتك.",
+    removeAskFam:"يبقى {name} مشارَكًا مع {fam}.",
+    wl3:"لا حاجة إلى حساب، ويمكنك إضافته متى شئت.", pr3:"الحساب اختياري. من دونه يبقى كل ما تضيفه على هذا الهاتف.",
+    offlineNote:"من دون حساب يبقى كل ما تضيفه على هذا الهاتف.", myPrivate:"خاص. لا يراه غيرك."
+  });
+  if (!Array.isArray(S.famHidden)) S.famHidden = [];
+  CS = {user:null, on:false, circles:[], ready:false, docs:{}, famId:null, sync:"", ask:null, busy:"", err:"", stale:false,
+    form:{mode:"in", name:"", email:"", pass:""}, nameEdit:null, delOpen:false, delPass:"", newName:"", join:{code:"", look:null, name:""}, renaming:null, picking:false, showNew:false};
+  SY = {info:null, up:null, t:null, stop:null, remote:null, firstT:null};
+  FAM = {stopC:null, stops:{}, pend:null, flushT:null, retry:{}, againT:null};
+  try { if (window.TR_FIREBASE && window.TRCloudCreate) cloud = window.TRCloudCreate({firebase:window.TR_FIREBASE, emulator:window.TR_EMULATOR || null}); } catch(e){ cloud = null; }
+}
+const IC_USER = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4.2-6.5 8-6.5s7 2.3 8 6.5"/></svg>';
+function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || "null"); } catch(e){ return null; } }
+function lsSet(k, v){ try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+function online(){ return navigator.onLine !== false; }
+function withTimeout(p, ms){ return Promise.race([p, new Promise((_, no) => setTimeout(() => { const e = new Error("timeout"); e.code = "tr/timeout"; no(e); }, ms))]); }
+const DEV_ID = (() => { let d = null; try { d = localStorage.getItem("tr_dev"); if (!d){ d = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); localStorage.setItem("tr_dev", d); } } catch(e){} return d || "dev"; })();
+function confirmTap(key, msg, fn){ if (armKey === key){ clearTimeout(armT); armKey = null; fn(); return; } armKey = key; clearTimeout(armT); armT = setTimeout(() => { armKey = null; }, 3600); toast(msg); }
+/* re-draw a screen that shows account or family data, but never under someone's typing */
+function cloudRender(){
+  if (!CS || !["account","fam","fam-join","settings","loved","person","add"].includes(S.screen)) return;
+  const ae = document.activeElement; if (ae && app.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)){ CS.stale = true; return; }
+  CS.stale = false; render(false);
+}
+function errKey(e){
+  const c = (e && e.code) || "";
+  return ({"auth/invalid-email":"erEmail","auth/missing-email":"erEmail","auth/weak-password":"erPass","auth/missing-password":"erPass","auth/password-does-not-meet-requirements":"erPass",
+    "auth/email-already-in-use":"erInUse","auth/invalid-credential":"erWrong","auth/wrong-password":"erWrong","auth/user-not-found":"erWrong","auth/invalid-login-credentials":"erWrong",
+    "auth/user-mismatch":"erWrong","auth/too-many-requests":"erMany","auth/network-request-failed":"erNet","unavailable":"erNet","tr/timeout":"erNet",
+    "tr/bad-code":"jnBad","tr/expired":"jnExpired","permission-denied":"jnBad"})[c] || "erOther";
+}
+function cErr(k){ CS.busy = ""; CS.err = t(k); render(false); }
+
+/* ------------------------------------------------------------------ your own data on all your phones
+   The phone's list is the working copy. Changes go up a few seconds later. When another phone changed the account's copy:
+   if this phone has nothing new since they last matched, it takes the account's copy; otherwise both are combined. */
+const SYNC_KEYS = ["people","publicNames","famHidden","my","myZikr","myAmeen","mySurahs","todayDone","memberDays","me","fri","friSurah","todayCfg","duaCount","ztarget","pace","ppm","cstyle","lang","night","meaning","motion","sound","readMode","hijriAdj","day","friWeek","readPos","hiddenCards","anniv","dz"];
+function payloadOf(){
+  const s = {};
+  for (const k of SYNC_KEYS) if (S[k] !== undefined) s[k] = S[k];
+  if (s.my){ s.my = Object.assign({}, s.my); delete s.my.building; delete s.my.adding; delete s.my.newCat; delete s.my.open; }
+  return JSON.stringify({v:STATE_V, s});
+}
+function hashOf(str){ let h = 0x811c9dc5; for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36) + "." + str.length.toString(36); }
+function isUntouched(){ return !S.people.length && !S.myZikr && !S.myAmeen && !S.mySurahs && !Object.keys((S.my && S.my.counts) || {}).length && !((S.my && S.my.own) || []).length; }
+function applyRemote(s){ applySaved({v:STATE_V, s}); if (!Array.isArray(S.famHidden)) S.famHidden = []; }
+function backupLocal(str){ lsSet("tr_backup", {at:Date.now(), data:str}); }
+/* both lists, nobody lost: people and your own zikr are joined; every count keeps the higher number */
+function mergeSaved(a, b){
+  const m = JSON.parse(JSON.stringify(a || {})); b = b || {};
+  const union = (x, y) => { const out = Array.isArray(x) ? x : []; const ids = new Set(out.map(v => v && v.id)); (Array.isArray(y) ? y : []).forEach(v => { if (v && !ids.has(v.id)){ out.push(JSON.parse(JSON.stringify(v))); ids.add(v.id); } }); return out; };
+  const max = (x, y) => Math.max(+x || 0, +y || 0);
+  m.people = Array.isArray(m.people) ? m.people : [];
+  for (const p of (Array.isArray(b.people) ? b.people : [])){
+    if (!p) continue;
+    const q = m.people.find(x => x.id === p.id) || (p.fpid ? m.people.find(x => x.fpid === p.fpid) : null);
+    if (!q){ m.people.push(JSON.parse(JSON.stringify(p))); continue; }
+    q.total = max(q.total, p.total); q.duas = max(q.duas, p.duas); q.by = max(q.by, p.by);
+    if (Array.isArray(p.priv)) q.priv = union(q.priv, p.priv);
+    if (!q.fpid && p.fpid){ q.fpid = p.fpid; q.fam = p.fam; }
+  }
+  m.publicNames = union(m.publicNames, b.publicNames);
+  m.famHidden = [...new Set([].concat(m.famHidden || [], b.famHidden || []))];
+  ["myZikr","myAmeen","mySurahs","memberDays"].forEach(k => { m[k] = max(m[k], b[k]); });
+  if (m.day === b.day) m.todayDone = max(m.todayDone, b.todayDone);
+  if (b.me && b.me.start && m.me && (!m.me.start || b.me.start < m.me.start)){ m.me.start = b.me.start; m.me.since = b.me.since; }
+  if (m.my && b.my){
+    m.my.own = union(m.my.own, b.my.own); m.my.combos = union(m.my.combos, b.my.combos); m.my.cats = union(m.my.cats, b.my.cats);
+    const mc = m.my.counts = m.my.counts || {}, bc = b.my.counts || {};
+    for (const k in bc){ const q = mc[k] || (mc[k] = {d:0, t:0}); q.t = max(q.t, bc[k] && bc[k].t); if (m.day === b.day) q.d = max(q.d, bc[k] && bc[k].d); }
+    const mh = m.my.hist = m.my.hist || {}, bh = b.my.hist || {};
+    for (const k in bh) mh[k] = max(mh[k], bh[k]);
+  }
+  if (m.fri && b.fri && m.friWeek === b.friWeek) m.fri.total = max(m.fri.total, b.fri.total);
+  if (m.friSurah && b.friSurah && m.friWeek === b.friWeek) m.friSurah.done = [...new Set([].concat(m.friSurah.done || [], b.friSurah.done || []))];
+  return m;
+}
+function syncSaveInfo(){ if (SY.info) lsSet("tr_sync", SY.info); }
+function syncStart(u){
+  syncStop();
+  const info = lsGet("tr_sync") || {};
+  if (info.uid === u.uid || (!info.uid && info.lastUid === u.uid)){
+    SY.info = {uid:u.uid, rev:info.rev || 0, seen:info.seen || "", base:info.base || ""}; syncSaveInfo(); syncWatch();
+  } else syncFirst(u);
+}
+function syncStop(){ if (SY.stop) SY.stop(); SY.stop = null; clearTimeout(SY.t); clearTimeout(SY.firstT); SY.info = null; SY.up = null; SY.remote = null; }
+async function syncFirst(u){
+  CS.sync = "loading"; cloudRender();
+  let r = null;
+  try { if (!CS.fresh) r = await withTimeout(cloud.getState(), 20000); }
+  catch(e){
+    if (CS.user && CS.user.uid === u.uid){ clearTimeout(SY.firstT); SY.firstT = setTimeout(() => { if (CS.user && CS.user.uid === u.uid && !SY.info && !CS.ask) syncFirst(u); }, 8000); }
+    CS.sync = "offline"; cloudRender(); return;
+  }
+  if (!CS.user || CS.user.uid !== u.uid) return;
+  const info = {uid:u.uid, rev:0, seen:"", base:""};
+  let remote = null; try { remote = r && JSON.parse(r.data).s; } catch(e){ remote = null; }
+  if (r){ info.rev = r.rev || 0; info.seen = r.rev + ":" + r.dev; }
+  if (!remote){ SY.info = info; syncSaveInfo(); syncWatch(); return; }                 // a new account: this phone's list goes up
+  if (isUntouched()){ backupLocal(payloadOf()); applyRemote(remote); info.base = hashOf(payloadOf()); SY.info = info; syncSaveInfo(); syncWatch(); famRelinkAll(); render(false); saveNow(true); return; }
+  CS.ask = {remote, info}; CS.sync = ""; cloudRender();                                // both have a list: the person chooses
+}
+function syncChoose(how){
+  const a = CS.ask; if (!a || !CS.user) return; CS.ask = null;
+  const local = payloadOf(), info = a.info;
+  if (how === "acct"){ backupLocal(local); applyRemote(a.remote); info.base = hashOf(payloadOf()); }
+  else if (how === "both"){ backupLocal(local); applyRemote(mergeSaved(JSON.parse(local).s, a.remote)); }
+  else lsSet("tr_backup", {at:Date.now(), data:JSON.stringify({v:STATE_V, s:a.remote})});
+  SY.info = info; syncSaveInfo(); syncWatch(); famRelinkAll(); render(false); saveNow(true); toast(t("chDone"));
+}
+function syncWatch(){
+  if (SY.stop) SY.stop();
+  SY.stop = cloud.watchState((d, m) => {
+    if (!SY.info) return;
+    if (!d){ if (!m.cache) syncSoon(300); return; }
+    if (m.pending) return;                                       // this phone's write, not yet confirmed
+    SY.info.rev = Math.max(SY.info.rev || 0, d.rev || 0);
+    if (d.dev === DEV_ID){
+      if (SY.up && d.rev === SY.up.rev && !m.cache){ SY.info.base = SY.up.hash; SY.up = null; if (CS.sync !== "error") CS.sync = "saved"; }
+      syncSaveInfo(); syncSoon(); cloudRender(); return;
+    }
+    const key = d.rev + ":" + d.dev;
+    if (key === SY.info.seen){ syncSoon(); return; }
+    SY.remote = {d, key}; syncTake();
+  }, () => { CS.sync = "error"; cloudRender(); clearTimeout(SY.firstT); SY.firstT = setTimeout(() => { if (CS.user && SY.info) syncWatch(); }, 10000); });
+}
+/* not while someone is counting, reading duas, typing or editing */
+function syncSafe(){ const ae = document.activeElement; return !(S.screen === "counter" || S.screen === "duas" || S.screen === "add" || S.sheet || S.autoTimer || (ae && app.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))); }
+function syncTake(){
+  const r = SY.remote; if (!r || !SY.info || !syncSafe()) return;
+  SY.remote = null;
+  let remote; try { remote = JSON.parse(r.d.data).s; } catch(e){ SY.info.seen = r.key; syncSaveInfo(); return; }
+  const local = payloadOf(), changed = hashOf(local) !== SY.info.base;
+  backupLocal(local);
+  applyRemote(changed ? mergeSaved(JSON.parse(local).s, remote) : remote);
+  SY.info.seen = r.key;
+  if (!changed) SY.info.base = hashOf(payloadOf());
+  syncSaveInfo(); famRelinkAll(); render(false); saveNow(true);
+}
+function syncSoon(ms){ if (!SY || !SY.info || !CS.user) return; clearTimeout(SY.t); SY.t = setTimeout(syncUp, ms == null ? 4000 : ms); }
+function syncUp(){
+  clearTimeout(SY.t); SY.t = null;
+  if (!SY.info || !CS.user || CS.ask) return;
+  if (SY.remote){ syncTake(); if (SY.remote){ syncSoon(); return; } }
+  const p = payloadOf(), h = hashOf(p);
+  if (h === SY.info.base || (SY.up && SY.up.hash === h)){ if (!SY.up && CS.sync !== "saved"){ CS.sync = "saved"; cloudRender(); } return; }
+  if (SY.up && !SY.up.done){ syncSoon(5000); return; }          // one save at a time: the next one builds on it
+  if (p.length > 880000){ CS.sync = "error"; return; }
+  const rev = Math.max(SY.info.rev || 0, SY.up ? SY.up.rev : 0) + 1, up = SY.up = {hash:h, rev, done:false};
+  const was = CS.sync; CS.sync = "saving"; if (was !== "saving") cloudRender();
+  cloud.putState(p, rev, DEV_ID).then(() => { up.done = true; if (SY.up === up && CS.sync === "saving"){ CS.sync = "saved"; cloudRender(); } },
+    e => {
+      if (SY.up === up) SY.up = null;
+      if (e && e.code === "permission-denied"){ syncCatchUp(); return; }   // another phone saved first: combine, then save again
+      CS.sync = "error"; cloudRender(); syncSoon(30000);
+    });
+}
+/* fetch the account's copy now and fold it in before saving again */
+function syncCatchUp(){
+  if (!SY.info || !CS.user) return;
+  cloud.getState().then(d => {
+    if (!SY.info) return;
+    if (d){ SY.info.rev = Math.max(SY.info.rev || 0, d.rev || 0); const key = d.rev + ":" + d.dev; if (key !== SY.info.seen && d.dev !== DEV_ID){ SY.remote = {d, key}; syncTake(); } }
+    syncSaveInfo(); syncSoon(1000);
+  }, () => syncSoon(15000));
+}
+
+/* ------------------------------------------------------------------ families */
+function famCircle(cid){ return (CS && CS.circles || []).find(c => c.id === cid) || null; }
+function famName(cid){ const c = famCircle(cid); return c ? c.name : ""; }
+function famDoc(cid, pid){ return ((CS && CS.docs[cid]) || []).find(d => d.id === pid) || null; }
+function memberName(c, uid){ return (c && c.members && c.members[uid] && c.members[uid].name) || "…"; }
+function famCanEdit(p){ const c = famCircle(p.fam), d = famDoc(p.fam, p.fpid); return !!(CS && CS.user && c && (c.owner === CS.user.uid || (d && d.addedBy === CS.user.uid))); }
+function famLocked(p){ return !!(CLOUD && CS && p && p.fam && !famCanEdit(p)); }
+function famStart(){
+  famStop();
+  FAM.stopC = cloud.watchCircles((list, m) => {
+    CS.circles = list; if (!m.cache) CS.ready = true;
+    const ids = new Set(list.map(c => c.id));
+    for (const cid of Object.keys(FAM.stops)) if (!ids.has(cid)){ FAM.stops[cid](); delete FAM.stops[cid]; delete CS.docs[cid]; if (!m.cache) famUnlink(cid); }
+    for (const c of list) if (!FAM.stops[c.id]) famWatchPeople(c.id);
+    if (!CS.famId || !ids.has(CS.famId)) CS.famId = list.length ? list[0].id : null;
+    famFlush(); cloudRender();
+  }, () => { clearTimeout(FAM.againT); FAM.againT = setTimeout(() => { if (CS.user) famStart(); }, 10000); });
+}
+/* a family made a moment ago may not be on the server yet: try again a little later */
+function famWatchPeople(cid){
+  FAM.stops[cid] = cloud.watchPeople(cid, (docs, pm) => { FAM.retry[cid] = 0; CS.docs[cid] = docs; famReconcile(cid, pm.cache); }, () => {
+    delete FAM.stops[cid];
+    const k = FAM.retry[cid] = (FAM.retry[cid] || 0) + 1; if (k > 10) return;
+    setTimeout(() => { if (CS.user && famCircle(cid) && !FAM.stops[cid]) famWatchPeople(cid); }, Math.min(60000, 1200 * k));
+  });
+}
+function famStop(){ clearTimeout(FAM.againT); if (FAM.stopC) FAM.stopC(); FAM.stopC = null; for (const k in FAM.stops) FAM.stops[k](); FAM.stops = {}; CS.docs = {}; CS.circles = []; CS.ready = false; }
+function famUnlink(cid){ let ch = false; S.people.forEach(p => { if (p.fam && (!cid || p.fam === cid)){ p.fam = null; ch = true; } }); if (ch){ saveState(); cloudRender(); } }
+function famRelinkAll(){ for (const cid in CS.docs) famReconcile(cid, true); }
+const normName = s => String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
+function samePerson(x, d){ return normName(x.en) === normName(d.en) && (x.g || "m") === (d.g || "m") && (!x.death || !d.death || (x.death.y === d.death.y && (x.death.cal || "g") === (d.death.cal || "g"))); }
+/* the family's loved ones appear in your own list; the name and dates follow the family, the relation and your counts stay yours */
+function famReconcile(cid, fromCache){
+  const docs = CS.docs[cid] || [], hidden = new Set(S.famHidden || []), ids = new Set(docs.map(d => d.id)); let ch = false;
+  for (const d of docs){
+    let p = S.people.find(x => x.fpid === d.id);
+    if (!p && hidden.has(d.id)) continue;
+    if (!p){
+      p = S.people.find(x => !x.fam && !x.fpid && samePerson(x, d));
+      if (p) p.fpid = d.id;
+      else { p = {id:"f" + d.id, en:d.en, ar:d.ar || d.en, rel:d.rel || "other", g:d.g || "m", death:d.death || null, burial:d.burial || "", total:0, by:0, duas:0, rem:{}, fpid:d.id}; S.people.push(p); }
+      ch = true;
+    }
+    if (p.fam !== cid){ p.fam = cid; ch = true; }
+    const want = {en:d.en, ar:d.ar || d.en, g:d.g || "m", burial:d.burial || ""};
+    for (const k in want) if (p[k] !== want[k]){ p[k] = want[k]; ch = true; }
+    if (JSON.stringify(p.death || null) !== JSON.stringify(d.death || null)){ p.death = d.death || null; ch = true; }
+  }
+  if (!fromCache) S.people.forEach(p => { if (p.fam === cid && !ids.has(p.fpid)){ p.fam = null; ch = true; } });
+  const seen = {};                                          // one entry for each shared person
+  S.people = S.people.filter(p => { if (!p.fpid) return true; const q = seen[p.fpid]; if (!q){ seen[p.fpid] = p; return true; }
+    q.total = Math.max(q.total || 0, p.total || 0); q.duas = Math.max(q.duas || 0, p.duas || 0); if (Array.isArray(p.priv)) q.priv = (q.priv || []).concat(p.priv.filter(v => !(q.priv || []).some(w => w.id === v.id))); ch = true; return false; });
+  if (ch) saveState();
+  cloudRender();
+}
+/* counting for a shared loved one adds to the family's total too; sent when you stop, or after a quiet moment */
+function famPend(){ if (!FAM.pend) FAM.pend = lsGet("tr_fampend") || {}; return FAM.pend; }
+function famCredit(p, dn, dd){
+  if (!CLOUD || !CS || !CS.user || !p || !p.fam || !p.fpid) return;
+  const P = famPend(), k = CS.user.uid + "/" + p.fam + "/" + p.fpid, e = P[k] || (P[k] = {n:0, d:0});
+  e.n = Math.max(0, e.n + dn); e.d = Math.max(0, e.d + dd); if (!e.n && !e.d) delete P[k];
+  lsSet("tr_fampend", P); clearTimeout(FAM.flushT); FAM.flushT = setTimeout(famFlush, 20000);
+}
+function famFlush(){
+  clearTimeout(FAM.flushT); FAM.flushT = null;
+  if (!cloud || !CS || !CS.user || !online()) return;
+  const P = famPend(); let any = false;
+  for (const k of Object.keys(P)){
+    const [uid, cid, pid] = k.split("/"); if (uid !== CS.user.uid || !famCircle(cid)) continue;
+    const e = P[k]; delete P[k]; any = true;
+    for (let a = e.n, b = e.d; a > 0 || b > 0; a -= 100000, b -= 1000) cloud.addReading(cid, pid, Math.min(Math.max(a, 0), 100000), Math.min(Math.max(b, 0), 1000)).catch(() => {});
+  }
+  if (any) lsSet("tr_fampend", P);
+}
+function famShare(pid, cid){
+  const p = person(pid); cid = cid || CS.famId; if (!p || !cid || p.fam || !cloud) return;
+  let r; try { r = cloud.sharePerson(cid, p); } catch(e){ return toast(t("erOther")); }
+  p.fam = cid; p.fpid = r.id; S.famHidden = (S.famHidden || []).filter(x => x !== r.id);
+  r.done.catch(() => { if (p.fpid === r.id){ p.fam = null; p.fpid = null; saveState(); cloudRender(); toast(t("erOther")); } });
+  CS.picking = false; saveState(); render(false); toast(t("fmShared", {name:pname(p), fam:famName(cid)}));
+}
+function famPushEdit(p){ if (CLOUD && cloud && p && p.fam && p.fpid) cloud.editPerson(p.fam, Object.assign({}, p, {id:p.fpid})).catch(() => {}); }
+function fmtCode(c){ c = String(c || ""); return c.length === 8 ? c.slice(0, 4) + " " + c.slice(4) : "…"; }
+async function famCreate(){
+  const nm = (CS.newName || "").trim(); if (!nm) return cErr("fmNameFirst"); if (!online()) return cErr("fmOnline");
+  CS.busy = "fam"; CS.err = ""; render(false);
+  try { const r = await withTimeout(cloud.createCircle(nm, (CS.user && CS.user.name) || ""), 20000); CS.famId = r.id; CS.newName = ""; CS.showNew = false; CS.busy = ""; render(false); toast(t("fmCreated")); }
+  catch(e){ cErr(errKey(e) === "jnBad" ? "erOther" : errKey(e)); }
+}
+async function famLookup(){
+  const J = CS.join; if (J.code.length !== 8 || CS.busy) return; if (!online()) return cErr("fmOnline");
+  CS.busy = "look"; CS.err = ""; render(false);
+  try { J.look = await withTimeout(cloud.lookupCode(J.code), 15000); if (!J.name) J.name = (CS.user && CS.user.name) || ""; CS.busy = ""; render(false); }
+  catch(e){ J.look = null; cErr(errKey(e)); }
+}
+async function famJoin(){
+  const J = CS.join; if (!J.look || CS.busy) return;
+  const nm = (J.name || "").trim() || (CS.user && CS.user.name) || ""; if (!nm) return cErr("erName"); if (!online()) return cErr("fmOnline");
+  const done = cid => { CS.famId = cid; CS.busy = ""; CS.err = ""; CS.join = {code:"", look:null, name:""}; S.stack = []; S.screen = "fam"; S.navDir = "back"; render(true); };
+  if (famCircle(J.look.cid)){ const f = J.look.name; done(J.look.cid); return toast(t("jnAlready", {fam:f})); }
+  CS.busy = "join"; CS.err = ""; render(false);
+  try { const f = J.look.name, cid = await withTimeout(cloud.joinCircle(J.look.code, nm), 20000); done(cid); toast(t("jnDone", {fam:f})); }
+  catch(e){ cErr(errKey(e)); }
+}
+async function famRun(kind, fn, okMsg){
+  if (!online()) return toast(t("fmOnline"));
+  CS.busy = kind; render(false);
+  try { const r = await withTimeout(fn(), 20000); CS.busy = ""; render(false); if (okMsg) toast(typeof okMsg === "function" ? okMsg(r) : okMsg); }
+  catch(e){ CS.busy = ""; render(false); toast(t(errKey(e) === "jnBad" ? "erOther" : errKey(e))); }
+}
+
+/* ------------------------------------------------------------------ account */
+async function acSubmit(){
+  if (!cloud) return cErr("erNotSet");
+  const f = CS.form, email = f.email.trim(), up = f.mode === "up";
+  if (up && !f.name.trim()) return cErr("erName");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return cErr("erEmail");
+  if (f.pass.length < 6) return cErr(up ? "erPass" : "erWrong");
+  if (!online()) return cErr("erNet");
+  CS.busy = "ac"; CS.err = ""; render(false);
+  try {
+    if (up){ CS.fresh = true; try { await withTimeout(cloud.signUp(email, f.pass, f.name.trim()), 30000); } finally { CS.fresh = false; } }
+    else await withTimeout(cloud.signIn(email, f.pass), 30000);
+    CS.user = cloud.user(); CS.form = {mode:"in", name:"", email:"", pass:""}; CS.busy = ""; CS.err = ""; render(false); toast(t("acSignedIn"));
+  } catch(e){ cErr(errKey(e)); }
+}
+async function acForgot(){
+  const email = CS.form.email.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return cErr("acEmailFirst"); if (!online()) return cErr("erNet");
+  CS.busy = "ac"; CS.err = ""; render(false);
+  try { await withTimeout(cloud.resetPassword(email), 20000); } catch(e){ const k = errKey(e); if (k !== "erWrong") return cErr(k); }
+  CS.busy = ""; render(false); toast(t("acResetSent", {email}));
+}
+function cloudSignedOut(){
+  syncStop(); famStop(); famUnlink(null);
+  const info = lsGet("tr_sync"); if (info && info.uid){ lsSet("tr_sync", {lastUid:info.uid, rev:info.rev, seen:info.seen, base:info.base}); }
+  CS.ask = null; CS.sync = ""; CS.famId = null; CS.delOpen = false; CS.delPass = ""; CS.nameEdit = null;
+}
+async function acSignOut(){
+  famFlush(); syncUp();
+  CS.busy = "out"; render(false);
+  try { await cloud.signOut(); } catch(e){}
+  CS.busy = ""; CS.user = null; cloudSignedOut(); render(false); toast(t("acOutDone"));
+}
+async function acDelete(){
+  if (!CS.delPass) return cErr("acDelPass"); if (!online()) return cErr("erNet");
+  const u = CS.user; CS.busy = "del"; CS.err = ""; render(false);
+  syncStop(); famStop();
+  try { await withTimeout(cloud.deleteAccount(CS.delPass), 30000); }
+  catch(e){ CS.busy = ""; if (cloud.user()){ syncStart(cloud.user()); famStart(); } return cErr(errKey(e)); }
+  lsSet("tr_sync", null); const P = famPend(); Object.keys(P).forEach(k => { if (k.startsWith(u.uid + "/")) delete P[k]; }); lsSet("tr_fampend", P);
+  CS.user = null; cloudSignedOut(); lsSet("tr_sync", null); CS.busy = ""; S.stack = [{screen:"home"}]; S.screen = "settings"; S.navDir = "back"; render(true); toast(t("acDelDone"));
+}
+function cloudBoot(){
+  if (!CLOUD || !cloud) { if (CS) CS.on = true; return; }
+  cloud.onUser(u => {
+    const was = CS.user; CS.user = u; CS.on = true;
+    if (u && (!was || was.uid !== u.uid)){ syncStart(u); famStart(); }
+    if (!u && was) cloudSignedOut();
+    cloudRender();
+  });
+  window.addEventListener("online", () => { if (CS.user){ if (!SY.info && !CS.ask) syncFirst(CS.user); else syncSoon(500); famFlush(); } cloudRender(); });
+  window.addEventListener("offline", cloudRender);
+  app.addEventListener("input", e => {
+    const b = e.target.dataset && e.target.dataset.cbind; if (!b) return;
+    const [o, k] = b.split(".");
+    if (b === "join.code"){ const v = e.target.value.replace(/\D/g, "").slice(0, 8); CS.join.code = v; if (CS.join.look && v !== CS.join.look.code){ CS.join.look = null; CS.err = ""; } if (v.length === 8) famLookup(); return; }
+    if (k) CS[o][k] = e.target.value; else CS[o] = e.target.value;
+  });
+  app.addEventListener("keydown", e => { if (e.key !== "Enter") return; const a = e.target.dataset && e.target.dataset.enter; if (a && A[a]){ e.preventDefault(); e.target.blur(); A[a](); } });
+  app.addEventListener("focusout", () => setTimeout(() => { if (CS.stale) cloudRender(); if (SY.remote) syncTake(); }, 50));
+}
+/* called at the end of every render */
+function cloudTick(){
+  if (!CLOUD || !CS) return;
+  if (SY.remote && syncSafe()) setTimeout(syncTake, 0);
+  if (FAM.pend && S.screen !== "counter" && S.screen !== "duas" && Object.keys(FAM.pend).length) famFlush();
+}
+function cloudBackground(){ if (!CLOUD || !CS || !CS.user) return; famFlush(); syncUp(); }
+function cloudDirty(){ if (CLOUD && SY && SY.info) syncSoon(); }
+
+/* ------------------------------------------------------------------ screens */
+const chevS = () => IC.chev.replace('width="22" height="22"','width="18" height="18"');
+function acctRow(){
+  const u = CS && CS.user;
+  return `<button class="bigrow" data-act="go" data-arg="account"><span class="ic">${IC_USER}</span><span class="tx"><span class="tt">${t("acctT")}</span><span class="st">${u ? esc(t("acctRowSubIn", {name:u.name || u.email})) : t("acctRowSubOut")}</span></span><span class="chev">${IC.chev}</span></button>`;
+}
+function syncLine(){
+  const s = CS.sync === "saving" && !online() ? "offline" : CS.sync;
+  const k = {loading:"syLoading", saving:"sySaving", saved:"sySaved", offline:"syOffline", error:"syError"}[s];
+  return k ? `<p class="small syncline ${s}" role="status">${t(k)}</p>` : "";
+}
+R.account = () => {
+  const head = `${topbar(backBtn())}<h1 class="disp h1">${t("acctT")}</h1>`;
+  if (!cloud) return `${head}<div class="notice"><p>${t("erNotSet")}</p></div>`;
+  if (!CS.on) return `${head}<p class="small">${t("acWait")}</p>`;
+  const u = CS.user, err = CS.err ? `<p class="cerr" role="alert">${esc(CS.err)}</p>` : "";
+  const privacy = `<div class="card acct"><a class="linkrow" href="${esc(PRIVACY_URL)}" target="_blank" rel="noopener"><span>${t("acctPrivacy")}</span>${chevS()}</a></div>`;
+  if (!u){
+    const f = CS.form, up = f.mode === "up", busy = CS.busy === "ac";
+    return `${topbar(backBtn())}<h1 class="disp h1">${up ? t("acCreate") : t("acSignIn")}</h1>
+      <p class="lead">${t("acLead")}</p>
+      <div class="seg c2"><button class="chip" data-act="ac-mode" data-arg="in" aria-pressed="${!up}">${t("acSignIn")}</button><button class="chip" data-act="ac-mode" data-arg="up" aria-pressed="${up}">${t("acCreate")}</button></div>
+      ${up ? `<div class="field"><label for="ac-name">${t("acName")}</label><input class="input" id="ac-name" data-cbind="form.name" value="${esc(f.name)}" autocomplete="name" maxlength="60" dir="auto"><span class="small">${t("acNameHint")}</span></div>` : ""}
+      <div class="field"><label for="ac-email">${t("acEmail")}</label><input class="input" id="ac-email" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr" data-cbind="form.email" value="${esc(f.email)}" autocomplete="${up ? "email" : "username"}"></div>
+      <div class="field"><label for="ac-pass">${t("acPass")}</label><input class="input" id="ac-pass" type="password" dir="ltr" data-cbind="form.pass" data-enter="ac-go" value="${esc(f.pass)}" autocomplete="${up ? "new-password" : "current-password"}">${up ? `<span class="small">${t("acPassHint")}</span>` : ""}</div>
+      ${err}
+      <button class="btn primary" data-act="ac-go" ${busy ? "disabled" : ""}>${busy ? t("acWait") : up ? t("acCreate") : t("acSignIn")}</button>
+      ${up ? "" : `<button class="btn text" data-act="ac-forgot">${t("acForgot")}</button>`}
+      <p class="small">${t("acOptional")}</p>${privacy}`;
+  }
+  const A_ = CS.ask, nm = CS.nameEdit == null ? (u.name || "") : CS.nameEdit;
+  const choice = A_ ? `<section class="notice" role="alert"><span class="tt">${t("chT")}</span><p>${t("chBody")}</p>
+      <button class="btn primary" data-act="ch-both">${t("chBoth")}</button><span class="small">${t("chBothSub")}</span>
+      <button class="btn quiet" data-act="ch-acct">${t("chAcct")}</button>
+      <button class="btn quiet" data-act="ch-phone">${t("chPhone")}</button></section>` : syncLine();
+  const del = CS.delOpen ? `<section class="notice delask"><span class="tt">${t("acDelT")}</span><p>${t("acDelBody")}</p>
+      <label class="small" for="ac-delpass">${t("acDelPass")}</label><input class="input" id="ac-delpass" type="password" dir="ltr" data-cbind="delPass" data-enter="ac-del-go" value="${esc(CS.delPass)}" autocomplete="current-password">
+      ${err}<div class="pcode-actions"><button class="btn quiet" data-act="ac-del-cancel">${t("acDelNo")}</button><button class="btn danger" data-act="ac-del-go" ${CS.busy === "del" ? "disabled" : ""}>${CS.busy === "del" ? t("acWait") : t("acDelYes")}</button></div></section>`
+    : `<button class="btn text delbtn" data-act="ac-del-open">${t("acDel")}</button>`;
+  return `${head}
+    <section class="card acctme"><span class="monogram">${esc(initials(u.name || u.email || "?"))}</span><span class="tx"><b>${esc(u.name || "")}</b><span class="small" dir="ltr">${esc(u.email)}</span></span></section>
+    ${choice}
+    <div class="field"><label for="ac-myname">${t("acName")}</label><input class="input" id="ac-myname" data-cbind="nameEdit" data-enter="ac-name-save" value="${esc(nm)}" maxlength="60" autocomplete="name" dir="auto"><span class="small">${t("acNameHint")}</span>
+      ${nm.trim() && nm.trim() !== (u.name || "") ? `<button class="btn quiet" data-act="ac-name-save">${t("acSaveName")}</button>` : ""}</div>
+    ${CS.delOpen ? "" : err}
+    ${privacy}
+    <button class="btn quiet" data-act="ac-out" ${CS.busy === "out" ? "disabled" : ""}>${CS.busy === "out" ? t("acWait") : t("acOut")}</button>
+    <p class="small">${t("acOutNote")}</p>
+    ${del}`;
+};
+R.fam = () => {
+  const head = `<h1 class="disp h1" style="padding-top:.4em">${t("fam")}</h1>`;
+  if (!cloud) return `${head}<div class="notice"><p>${t("erNotSet")}</p></div>`;
+  if (!CS.on) return `${head}<p class="small">${t("acWait")}</p>`;
+  if (!CS.user) return `${head}<p class="lead">${t("fmLeadOut")}</p><button class="btn primary" data-act="go" data-arg="account">${t("fmSignIn")}</button><p class="small">${t("acOptional")}</p>`;
+  const list = CS.circles, c = famCircle(CS.famId), me = CS.user.uid, err = CS.err ? `<p class="cerr" role="alert">${esc(CS.err)}</p>` : "";
+  const startJoin = `<section class="card famnew"><b>${t("fmNoneT")}</b>
+      <label class="small" for="fm-new">${t("fmNewName")}</label><input class="input" id="fm-new" data-cbind="newName" data-enter="fam-create" value="${esc(CS.newName)}" placeholder="${esc(t("fmNewPh"))}" maxlength="60" dir="auto">
+      ${err}<button class="btn primary" data-act="fam-create" ${CS.busy === "fam" ? "disabled" : ""}>${CS.busy === "fam" ? t("acWait") : t("fmCreate")}</button></section>
+    <button class="bigrow" data-act="fam-join-open"><span class="ic">${IC.link}</span><span class="tx"><span class="tt">${t("fmJoin")}</span><span class="st">${t("fmJoinSub")}</span></span><span class="chev">${IC.chev}</span></button>`;
+  if (!c) return `${head}<p class="lead">${t("fmLeadOut")}</p>${CS.ready || list.length ? startJoin : `<p class="small">${t("acWait")}</p>`}`;
+  const owner = c.owner === me, ids = c.memberIds || [];
+  const sw = list.length > 1 ? `<div class="chips famsw">${list.map(x => `<button class="chip" data-act="fam-pick" data-arg="${esc(x.id)}" aria-pressed="${x.id === c.id}">${esc(x.name)}</button>`).join("")}</div>` : "";
+  const nameRow = CS.renaming != null
+    ? `<div class="field"><input class="input" id="fm-rename" data-cbind="renaming" data-enter="fam-rename-save" value="${esc(CS.renaming)}" maxlength="60" dir="auto" aria-label="${esc(t("fmNewName"))}"><div class="pcode-actions"><button class="btn quiet" data-act="fam-rename-cancel">${t("removeNo")}</button><button class="btn primary" data-act="fam-rename-save">${t("fmRenameSave")}</button></div></div>`
+    : `<div class="famhead"><h2 class="disp">${esc(c.name)}</h2>${owner ? `<button class="chip" data-act="fam-rename">${IC.edit}${t("fmRename")}</button>` : ""}</div>`;
+  const members = ids.map(uid => `<div class="fammem"><span class="monogram sm">${esc(initials(memberName(c, uid)))}</span><span class="tx"><span class="nm">${esc(memberName(c, uid))}${uid === me ? ` <span class="small">(${t("fmYou")})</span>` : ""}</span>${uid === c.owner ? `<span class="small">${t("fmOwner")}</span>` : ""}</span>
+      ${owner && uid !== me ? `<button class="chip" data-act="fam-remove" data-arg="${esc(uid)}">${t("fmRemove")}</button>` : ""}</div>`).join("");
+  const docs = (CS.docs[c.id] || []).slice().sort((a, b) => String(a.en).localeCompare(String(b.en)));
+  const prow = d => { const p = S.people.find(x => x.fpid === d.id);
+    const nm = S.lang === "ar" ? (d.ar || d.en) : d.en;
+    const inner = `<span class="monogram">${esc(initials(nm))}</span><span class="tx"><span class="nm">${esc(nm)}</span><span class="st tnum">${esc(togetherLine(d))}</span>${p ? "" : `<span class="st">${t("fmHidden")}</span>`}</span>`;
+    return p ? `<button class="person" data-act="person" data-arg="${esc(p.id)}">${inner}<span class="chev" style="color:var(--muted)">${IC.chev}</span></button>`
+             : `<div class="person">${inner}<button class="chip" data-act="fam-unhide" data-arg="${esc(d.id)}">${t("fmUnhide")}</button></div>`; };
+  const mine = S.people.filter(p => !p.fam);
+  const picker = CS.picking ? (mine.length ? `<div class="chips">${mine.map(p => `<button class="chip" data-act="fam-share" data-arg="${esc(p.id)}">${esc(pname(p))}</button>`).join("")}</div>` : `<p class="small">${t("fmPickNone")}</p>`) : "";
+  return `${head}${sw}
+    <section class="card famcard">${nameRow}
+      <span class="kicker">${esc(t("fmMembers", {n:n(ids.length)}))}</span>${members}</section>
+    <section class="card famcodecard"><span class="kicker">${t("fmCode")}</span><div class="famcode tnum">${esc(fmtCode(c.code))}</div><p class="small">${t("fmCodeSub")}</p>
+      <button class="btn primary" data-act="fam-send" ${c.code ? "" : "disabled"}>${IC.share}${t("fmSendCode")}</button>
+      <button class="btn quiet" data-act="fam-newcode" ${CS.busy === "code" ? "disabled" : ""}>${CS.busy === "code" ? t("acWait") : t("fmNewCode")}</button></section>
+    <div class="grouphead"><span class="kicker">${t("fmPeople")}</span><span class="small tnum">${n(docs.length)}</span></div>
+    <div style="display:flex;flex-direction:column;gap:10px">${docs.map(prow).join("") || `<p class="small">${t("fmPeopleEmpty")}</p>`}</div>
+    <button class="btn lamp" data-act="fam-share-open" aria-expanded="${!!CS.picking}">${IC.plus}${t("fmShareP")}</button>${picker}
+    <button class="btn text delbtn" data-act="fam-leave" ${CS.busy === "leave" ? "disabled" : ""}>${CS.busy === "leave" ? t("acWait") : t("fmLeave")}</button>
+    ${CS.showNew ? startJoin : `<button class="btn text" data-act="fam-new-toggle">${t("fmAnother")}</button>`}`;
+};
+R["fam-join"] = () => {
+  const J = CS.join, L = J.look, busy = CS.busy, err = CS.err ? `<p class="cerr" role="alert">${esc(CS.err)}</p>` : "";
+  return `${topbar(backBtn())}<h1 class="disp h1">${t("jnT")}</h1><p class="lead">${t("jnLead")}</p>
+    <input class="input codein tnum" id="fj-code" data-cbind="join.code" value="${esc(J.code)}" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="1234 5678" dir="ltr" aria-label="${esc(t("fmCode"))}">
+    ${busy === "look" ? `<p class="small">${t("acWait")}</p>` : ""}
+    ${L ? `<section class="notice"><span class="tt">${esc(L.who ? t("jnFound", {who:L.who, fam:L.name}) : t("jnFound0", {fam:L.name}))}</span>
+        <label class="small" for="fj-name">${t("jnYourName")}</label><input class="input" id="fj-name" data-cbind="join.name" data-enter="fj-join" value="${esc(J.name)}" maxlength="60" autocomplete="name" dir="auto">
+        <button class="btn primary" data-act="fj-join" ${busy === "join" ? "disabled" : ""}>${busy === "join" ? t("acWait") : t("jnBtn")}</button></section>` : ""}
+    ${err}`;
+};
+function togetherLine(d){
+  const z = (d && d.total) || 0, du = (d && d.duas) || 0, k = Object.keys((d && d.readers) || {}).length;
+  return t("fmTogether", {n:n(z), d:t(du === 1 ? "fmDuas1" : "fmDuasN", {n:n(du)}), k:t(k === 1 ? "fmPeople1" : "fmPeopleN", {n:n(k)})});
+}
+function famPersonCard(p){
+  if (!CLOUD || !CS || !CS.user) return "";
+  if (!p.fam){
+    if (!CS.circles.length) return "";
+    return CS.circles.map(c => `<button class="btn quiet" data-act="pf-share" data-arg="${esc(c.id)}">${IC.family.replace('width="26" height="26"','width="22" height="22"')}${esc(t("pfShareWith", {fam:c.name}))}</button>`).join("");
+  }
+  const c = famCircle(p.fam), d = famDoc(p.fam, p.fpid);
+  return `<section class="card famtot"><span class="kicker">${esc(t("pfShared", {fam:c ? c.name : "…"}))}</span>
+    <div class="tnum"><b>${esc(togetherLine(d))}</b></div>
+    ${d && d.addedBy && c ? `<span class="small">${esc(d.addedBy === CS.user.uid ? t("pfByMe") : t("pfBy", {who:memberName(c, d.addedBy)}))}</span>` : ""}</section>`;
+}
+function famEditView(ed){
+  const a = S.add, c = famCircle(ed.fam), d = famDoc(ed.fam, ed.fpid);
+  return `${topbar(backBtn())}<h1 class="disp h1">${t("editTitle")}</h1>
+    <div class="notice"><p>${esc(t("edLocked", {who:d && c ? memberName(c, d.addedBy) : "…", name:pname(ed), fam:c ? c.name : "…"}))}</p></div>
+    <div class="field"><span style="font-weight:700">${t("relLabel")}</span>
+      <div class="chips">${RELS.map(r => `<button class="chip" data-act="arel" data-arg="${r}" aria-pressed="${a.rel === r}">${relName(r)}</button>`).join("")}</div></div>
+    <button class="btn primary" data-act="save-add">${t("save")}</button>
+    ${S.delAsk ? `<div class="notice delask"><span class="tt">${t("removeAskT", {name:esc(pname(ed))})}</span><p>${t("removeAsk")}</p><p>${esc(t("removeAskFam", {name:pname(ed), fam:c ? c.name : ""}))}</p><div class="pcode-actions"><button class="btn quiet" data-act="del-cancel">${t("removeNo")}</button><button class="btn danger" data-act="del-person">${t("removeYes")}</button></div></div>` : `<button class="btn text delbtn" data-act="del-ask">${t("removePerson", {name:esc(pname(ed))})}</button>`}`;
+}
+
+Object.assign(A, {
+  "ac-mode": a => { CS.form.mode = a === "up" ? "up" : "in"; CS.err = ""; render(false); },
+  "ac-go": () => acSubmit(),
+  "ac-forgot": () => acForgot(),
+  "ac-out": () => confirmTap("ac-out", t("tapAgainOut"), acSignOut),
+  "ac-name-save": async () => { const nm = (CS.nameEdit || "").trim(); if (!nm) return cErr("erName");
+    try { await withTimeout(cloud.setName(nm), 20000); CS.user = cloud.user(); CS.nameEdit = null; CS.err = ""; render(false); toast(t("acNameSaved")); } catch(e){ cErr(errKey(e) === "jnBad" ? "erOther" : errKey(e)); } },
+  "ac-del-open": () => { CS.delOpen = true; CS.delPass = ""; CS.err = ""; render(false); setTimeout(() => { const el = document.getElementById("ac-delpass"); if (el) el.scrollIntoView({block:"center"}); }, 30); },
+  "ac-del-cancel": () => { CS.delOpen = false; CS.delPass = ""; CS.err = ""; render(false); },
+  "ac-del-go": () => acDelete(),
+  "ch-both": () => syncChoose("both"), "ch-acct": () => syncChoose("acct"), "ch-phone": () => syncChoose("phone"),
+  "fam-pick": a => { CS.famId = a; CS.picking = false; CS.renaming = null; CS.err = ""; render(false); },
+  "fam-create": () => famCreate(),
+  "fam-new-toggle": () => { CS.showNew = !CS.showNew; CS.err = ""; render(false); },
+  "fam-join-open": () => { CS.join = {code:"", look:null, name:(CS.user && CS.user.name) || ""}; CS.err = ""; go("fam-join"); setTimeout(() => { const el = document.getElementById("fj-code"); if (el) el.focus(); }, 60); },
+  "fj-join": () => famJoin(),
+  "fam-send": () => { const c = famCircle(CS.famId); if (c && c.code) shareText(t("fmInviteMsg", {fam:c.name, code:fmtCode(c.code)})); },
+  "fam-newcode": () => { const cid = CS.famId; famRun("code", () => cloud.newCode(cid), t("fmNewCodeDone")); },
+  "fam-leave": () => { const c = famCircle(CS.famId); if (!c) return; confirmTap("fam-leave", t("tapAgainLeave"), () => famRun("leave", async () => { famFlush(); await cloud.leaveCircle(c.id); famUnlink(c.id); CS.famId = null; }, t("fmLeft", {fam:c.name}))); },
+  "fam-remove": uid => { const c = famCircle(CS.famId); if (!c) return; const nm = memberName(c, uid); confirmTap("fam-rm-" + uid, t("tapAgainRemove", {name:nm}), () => famRun("rm", () => cloud.removeMember(c.id, uid), t("fmRemoved", {name:nm}))); },
+  "fam-rename": () => { const c = famCircle(CS.famId); if (!c) return; CS.renaming = c.name; render(false); },
+  "fam-rename-cancel": () => { CS.renaming = null; render(false); },
+  "fam-rename-save": () => { const c = famCircle(CS.famId), nm = (CS.renaming || "").trim(); if (!c || !nm) return; CS.renaming = null; famRun("rename", () => cloud.renameCircle(c.id, nm)); },
+  "fam-share-open": () => { CS.picking = !CS.picking; render(false); },
+  "fam-share": pid => famShare(pid, CS.famId),
+  "fam-unhide": fpid => { S.famHidden = (S.famHidden || []).filter(x => x !== fpid); famReconcile(CS.famId, true); render(false); },
+  "pf-share": cid => famShare(S.personId, cid),
+  "ed-unshare": () => { const p = person(S.editId); if (!p || !p.fam) return; const cid = p.fam, fpid = p.fpid, nm = pname(p);
+    confirmTap("ed-unshare", t("tapAgainUnshare"), () => { cloud.unsharePerson(cid, fpid).catch(() => toast(t("erOther"))); p.fam = null; S.editId = null; S.delAsk = false; S.add = blankAdd(); saveState(); back(); toast(t("edUnshared", {name:nm})); }); }
+});
+cloudBoot();
+
 /* a person's line in the list also needs "passed" for people added without dates */
 
 render(true);
 /* keep the save safe when the app goes to the background, and follow the date when it comes back */
-function toBackground(){ if (S.autoTimer){ stopAuto(); if (S.screen==="counter") render(false); } rememberRead(); saveNow(true); }
+function toBackground(){ if (S.autoTimer){ stopAuto(); if (S.screen==="counter") render(false); } rememberRead(); saveNow(true); cloudBackground(); }
 function toForeground(){ if (rollover()) render(false); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") toBackground(); else toForeground(); });
 window.addEventListener("pagehide", toBackground);

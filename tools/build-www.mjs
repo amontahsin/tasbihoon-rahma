@@ -1,6 +1,7 @@
 // Builds www/ (the installed app) from prototype.html (the clickable prototype source).
 // The app must work with no internet, so the fonts are copied into www/fonts and nothing is loaded from the web.
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync, existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 const root = new URL("../", import.meta.url);
 const src = readFileSync(new URL("prototype.html", root), "utf8");
@@ -47,6 +48,33 @@ if (head.length === before) throw new Error("font links not found in prototype.h
 if (/https?:\/\/fonts\.(googleapis|gstatic)\.com/.test(head + body)) throw new Error("the app build still points at Google Fonts");
 
 const version = (process.env.VERSION_NAME || "1.0").replace(/[^0-9A-Za-z.\-]/g, "");
+
+// ---- version 2 (account, sync, family) only when TR_CLOUD is set; without it the build is the offline app, as before.
+// The Firebase web config comes from FIREBASE_WEB_CONFIG (JSON) or firebase/web-config.json. Without one, the app says accounts are not switched on.
+rmSync(new URL("cloud.js", www), { force: true });
+let cloudHead = "";
+if (process.env.TR_CLOUD) {
+  const esbuild = await import("esbuild");
+  await esbuild.build({
+    entryPoints: [fileURLToPath(new URL("src/cloud-entry.mjs", root))], outfile: fileURLToPath(new URL("www/cloud.js", root)),
+    bundle: true, format: "iife", minify: true, target: ["es2020"], legalComments: "eof", logLevel: "warning",
+  });
+  let fb = null;
+  const cfgFile = new URL("firebase/web-config.json", root);
+  if (process.env.FIREBASE_WEB_CONFIG) fb = JSON.parse(process.env.FIREBASE_WEB_CONFIG);
+  else if (existsSync(cfgFile)) fb = JSON.parse(readFileSync(cfgFile, "utf8"));
+  if (fb) {
+    const keep = {};
+    for (const k of ["apiKey", "authDomain", "projectId", "storageBucket", "messagingSenderId", "appId"]) {
+      if (typeof fb[k] === "string" && /^[\w.:\-]+$/.test(fb[k])) keep[k] = fb[k];
+    }
+    if (!keep.apiKey || !keep.projectId || !keep.appId) throw new Error("the Firebase web config needs apiKey, projectId and appId");
+    fb = keep;
+  }
+  const emu = process.env.TR_EMULATOR ? { auth: "http://127.0.0.1:9099", firestoreHost: "127.0.0.1", firestorePort: 8080 } : null;
+  cloudHead = `<script>window.TR_CLOUD = true; window.TR_FIREBASE = ${JSON.stringify(fb)};${emu ? ` window.TR_EMULATOR = ${JSON.stringify(emu)};` : ""}</script>\n<script src="cloud.js"></script>\n`;
+  console.log(`version 2 build: www/cloud.js written; Firebase ${fb ? "project " + fb.projectId : "not set up"}${emu ? ", emulators" : ""}`);
+}
 const html = `<!doctype html>
 <html lang="en" class="appmode">
 <head>
@@ -55,7 +83,7 @@ const html = `<!doctype html>
 <meta name="theme-color" content="#0D3B34">
 <title>Tasbihoon Rahma</title>
 <script>window.TR_APP = true; window.TR_OFFLINE = true; window.TR_VERSION = "${version}"; window.TR_PRIVACY_URL = "https://amontahsin.github.io/tasbihoon-rahma/privacy.html";</script>
-<style>
+${cloudHead}<style>
 ${fontCss}</style>
 ${head}
 </head>

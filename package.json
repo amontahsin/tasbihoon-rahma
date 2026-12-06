@@ -5,7 +5,8 @@
   "description": "Tasbihoon Rahma: dhikr and dua for loved ones who have passed away. Prototype build for testing on Android.",
   "scripts": {
     "build": "node tools/build-www.mjs",
-    "sync": "npm run build && npx cap sync android"
+    "sync": "npm run build && npx cap sync android",
+    "test:cloud": "npx --yes firebase-tools@15.38.0 emulators:exec --project demo-tasbihoon --only auth,firestore \"node --test --test-concurrency=1 --test-force-exit tests/rules.test.mjs tests/cloud.test.mjs\""
   },
   "dependencies": {
     "@capacitor-community/keep-awake": "8.0.1",
@@ -19,10 +20,13 @@
   },
   "devDependencies": {
     "@capacitor/cli": "8.5.3",
+    "@firebase/rules-unit-testing": "6.0.0",
     "@fontsource/amiri": "5.3.0",
     "@fontsource/noto-naskh-arabic": "5.3.0",
     "@fontsource/noto-nastaliq-urdu": "5.3.0",
     "@fontsource/plus-jakarta-sans": "5.3.0",
-    "@fontsource/share-tech-mono": "5.3.0"
+    "@fontsource/share-tech-mono": "5.3.0",
+    "esbuild": "0.28.2",
+    "firebase": "13.4.0"
   }
 }
