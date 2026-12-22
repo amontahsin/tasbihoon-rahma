@@ -10,6 +10,7 @@ dist/
 *.jks
 *.keystore
 www/
+/web/
 firebase-debug.log
 firestore-debug.log
 ui-debug.log

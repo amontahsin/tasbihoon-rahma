@@ -1,6 +1,8 @@
 // Builds www/ (the installed app) from prototype.html (the clickable prototype source).
 // The app must work with no internet, so the fonts are copied into www/fonts and nothing is loaded from the web.
+// With TR_WEB=1 it builds web/ instead: version 2 as a page that opens from an invite link on any phone, with nothing to install.
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync, existsSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const root = new URL("../", import.meta.url);
@@ -14,7 +16,9 @@ const FONTS = [
   ["noto-nastaliq-urdu", "Noto Nastaliq Urdu", ["arabic", "latin"], [400, 600]],
   ["share-tech-mono", "Share Tech Mono", ["latin"], [400]],
 ];
-const www = new URL("www/", root), fontDir = new URL("www/fonts/", root);
+const WEB = !!process.env.TR_WEB, out = WEB ? "web/" : "www/";
+const www = new URL(out, root), fontDir = new URL(out + "fonts/", root);
+if (WEB) rmSync(www, { recursive: true, force: true });
 rmSync(fontDir, { recursive: true, force: true });
 mkdirSync(fontDir, { recursive: true });
 let fontCss = "", fontBytes = 0, fontFiles = 0;
@@ -52,13 +56,16 @@ const version = (process.env.VERSION_NAME || "1.0").replace(/[^0-9A-Za-z.\-]/g, 
 // ---- version 2 (account, sync, family) only when TR_CLOUD is set; without it the build is the offline app, as before.
 // The Firebase web config comes from FIREBASE_WEB_CONFIG (JSON) or firebase/web-config.json. Without one, the app says accounts are not switched on.
 rmSync(new URL("cloud.js", www), { force: true });
-let cloudHead = "";
-if (process.env.TR_CLOUD) {
+const hash = (...parts) => { const h = createHash("sha256"); parts.forEach(x => h.update(x)); return h.digest("hex").slice(0, 10); };
+let cloudHead = "", cloudFile = "cloud.js";
+if (process.env.TR_CLOUD || WEB) {
   const esbuild = await import("esbuild");
-  await esbuild.build({
-    entryPoints: [fileURLToPath(new URL("src/cloud-entry.mjs", root))], outfile: fileURLToPath(new URL("www/cloud.js", root)),
+  const built = await esbuild.build({
+    entryPoints: [fileURLToPath(new URL("src/cloud-entry.mjs", root))], write: false,
     bundle: true, format: "iife", minify: true, target: ["es2020"], legalComments: "eof", logLevel: "warning",
   });
+  if (WEB) cloudFile = `cloud-${hash(built.outputFiles[0].contents)}.js`;       // a new name for each version, so a browser never mixes an old one with a new page
+  writeFileSync(new URL(cloudFile, www), built.outputFiles[0].contents);
   // Either JSON or the "const firebaseConfig = { apiKey: "...", ... };" block exactly as the Firebase console shows it.
   let fb = null;
   const cfgFile = new URL("firebase/web-config.json", root);
@@ -69,18 +76,49 @@ if (process.env.TR_CLOUD) {
     if (!fb.apiKey || !fb.projectId || !fb.appId) throw new Error("the Firebase web config needs apiKey, projectId and appId");
   }
   const emu = process.env.TR_EMULATOR ? { auth: "http://127.0.0.1:9099", firestoreHost: "127.0.0.1", firestorePort: 8080 } : null;
-  cloudHead = `<script>window.TR_CLOUD = true; window.TR_FIREBASE = ${JSON.stringify(fb)};${emu ? ` window.TR_EMULATOR = ${JSON.stringify(emu)};` : ""}</script>\n<script src="cloud.js"></script>\n`;
-  console.log(`version 2 build: www/cloud.js written; Firebase ${fb ? "project " + fb.projectId : "not set up"}${emu ? ", emulators" : ""}`);
+  // where invite links lead: only set this when the web version is really online; without it an invite holds only the code
+  const link = WEB ? "" : (process.env.TR_WEB_URL || "").trim();
+  if (link && !/^https:\/\/[\w.\-/]+\/$/.test(link)) throw new Error("TR_WEB_URL must be an https address that ends with /");
+  cloudHead = `<script>window.TR_CLOUD = true; window.TR_FIREBASE = ${JSON.stringify(fb)};${emu ? ` window.TR_EMULATOR = ${JSON.stringify(emu)};` : ""}${WEB ? " window.TR_WEB = true;" : ""}${link ? ` window.TR_WEB_URL = ${JSON.stringify(link)};` : ""}</script>\n<script src="${cloudFile}"></script>\n`;
+  console.log(`version 2 build: ${out}${cloudFile} written; Firebase ${fb ? "project " + fb.projectId : "not set up"}${emu ? ", emulators" : ""}`);
+}
+
+// ---- the web version: icons, a manifest and a small service worker, so that it can sit on the Home Screen and opens without internet
+const ABOUT = "Read dhikr and dua together for the loved ones who have passed away.";
+const icons = ["icon-180.png", "icon-192.png", "icon-512.png"];
+let webHead = "";
+if (WEB) {
+  for (const f of icons) copyFileSync(new URL("resources/web/" + f, root), new URL(f, www));
+  const icon = (size, purpose) => ({ src: `icon-${size}.png`, sizes: `${size}x${size}`, type: "image/png", purpose });
+  writeFileSync(new URL("manifest.webmanifest", www), JSON.stringify({
+    name: "Tasbihoon Rahma", short_name: "Rahma", description: ABOUT, start_url: "./", scope: "./", display: "standalone",
+    background_color: "#F3F6F4", theme_color: "#F3F6F4", icons: [icon(192, "any"), icon(512, "any"), icon(512, "maskable")],
+  }));
+  // An iPhone gets no manifest: without one, its Home Screen icon keeps the whole address, and with it the invitation.
+  // The picture in a WhatsApp preview needs a full address.
+  const at = (process.env.TR_WEB_URL || "").trim();
+  webHead = `<meta name="robots" content="noindex">
+<meta name="description" content="${ABOUT}">
+<meta property="og:title" content="Tasbihoon Rahma">
+<meta property="og:description" content="${ABOUT}">
+<meta property="og:type" content="website">
+${at ? `<meta property="og:url" content="${at}">\n<meta property="og:image" content="${at}icon-512.png">\n` : ""}<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rahma">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<script>if (!/iPad|iPhone|iPod/.test(navigator.userAgent) && !(navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) document.head.insertAdjacentHTML("beforeend", '<link rel="manifest" href="manifest.webmanifest">');</script>
+`;
 }
 const html = `<!doctype html>
-<html lang="en" class="appmode">
+<html lang="en" class="appmode${WEB ? " web" : ""}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0D3B34">
+${WEB ? `<meta name="theme-color" content="#F3F6F4" media="(prefers-color-scheme: light)">\n<meta name="theme-color" content="#0C1416" media="(prefers-color-scheme: dark)">` : `<meta name="theme-color" content="#0D3B34">`}
 <title>Tasbihoon Rahma</title>
 <script>window.TR_APP = true; window.TR_OFFLINE = true; window.TR_VERSION = "${version}"; window.TR_PRIVACY_URL = "https://amontahsin.github.io/tasbihoon-rahma/privacy.html";</script>
-${cloudHead}<style>
+${webHead}${cloudHead}<style>
 ${fontCss}</style>
 ${head}
 </head>
@@ -91,4 +129,20 @@ ${body}
 `;
 mkdirSync(www, { recursive: true });
 writeFileSync(new URL("index.html", www), html);
-console.log(`www/index.html written, ${html.length} bytes, version ${version}; ${fontFiles} font files, ${fontBytes} bytes`);
+if (WEB) {
+  const core = [cloudFile, "manifest.webmanifest", ...icons], V = "tr-app-" + hash(html, ...core.map(f => readFileSync(new URL(f, www))));
+  writeFileSync(new URL("sw.js", www), `// Made by tools/build-www.mjs. Keeps this version of the page on the phone, so that it opens without internet.
+const V = "${V}", FONTS = "tr-app-fonts", CORE = ${JSON.stringify(["./", ...core])};
+self.addEventListener("install", e => e.waitUntil(caches.open(V).then(c => c.addAll(CORE.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())));
+self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("tr-app-") && k !== V && k !== FONTS).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener("fetch", e => {
+  const q = e.request; if (q.method !== "GET" || !q.url.startsWith(self.registration.scope)) return;          // what goes to Firebase is not touched
+  if (q.mode === "navigate") return e.respondWith(caches.match("./", { cacheName: V }).then(r => r || fetch(q)));
+  e.respondWith(caches.match(q).then(r => r || fetch(q).then(a => {
+    if (a.ok && q.url.includes("/fonts/")) { const copy = a.clone(); e.waitUntil(caches.open(FONTS).then(c => c.put(q, copy))); }
+    return a;
+  })));
+});
+`);
+}
+console.log(`${out}index.html written, ${html.length} bytes, version ${version}; ${fontFiles} font files, ${fontBytes} bytes`);

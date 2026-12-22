@@ -209,6 +209,7 @@ p{margin:0}
 .switch[aria-checked="true"]{background:var(--btn)}
 .switch[aria-checked="true"]::after{inset-inline-start:30px}
 .app.force-night .switch::after{background:#F3F1EA}
+.switch::before{content:"";position:absolute;inset:-6px}
 .seg{display:grid;gap:8px}
 .seg.c3{grid-template-columns:repeat(3,1fr)}
 .seg.c2{grid-template-columns:repeat(2,1fr)}
@@ -493,7 +494,7 @@ p{margin:0}
   --sh-btn:0 1px 0 rgba(255,255,255,.35) inset,0 10px 24px -12px rgba(226,191,120,.45);
   --sh-lamp:var(--sh-btn);
   --glass:rgba(19,32,34,.78);
-  --tint:#1A2B2D;
+  --tint:#1A2B2D; --on:#2D4845;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]) .app:not(.force-day){
@@ -504,7 +505,7 @@ p{margin:0}
     --sh-1:0 1px 0 rgba(255,255,255,.03) inset,0 8px 20px -12px rgba(0,0,0,.6);
     --sh-2:0 1px 0 rgba(255,255,255,.04) inset,0 18px 36px -16px rgba(0,0,0,.7);
     --sh-btn:0 1px 0 rgba(255,255,255,.35) inset,0 10px 24px -12px rgba(226,191,120,.45);
-    --sh-lamp:var(--sh-btn); --glass:rgba(19,32,34,.78); --tint:#1A2B2D;
+    --sh-lamp:var(--sh-btn); --glass:rgba(19,32,34,.78); --tint:#1A2B2D; --on:#2D4845;
   }
 }
 :root[data-theme="dark"] .app:not(.force-day){
@@ -515,7 +516,7 @@ p{margin:0}
   --sh-1:0 1px 0 rgba(255,255,255,.03) inset,0 8px 20px -12px rgba(0,0,0,.6);
   --sh-2:0 1px 0 rgba(255,255,255,.04) inset,0 18px 36px -16px rgba(0,0,0,.7);
   --sh-btn:0 1px 0 rgba(255,255,255,.35) inset,0 10px 24px -12px rgba(226,191,120,.45);
-  --sh-lamp:var(--sh-btn); --glass:rgba(19,32,34,.78); --tint:#1A2B2D;
+  --sh-lamp:var(--sh-btn); --glass:rgba(19,32,34,.78); --tint:#1A2B2D; --on:#2D4845;
 }
 
 .app{background:radial-gradient(140% 50% at 50% -10%,var(--tint) 0%,transparent 60%),var(--bg)}
@@ -563,7 +564,7 @@ p{margin:0}
 .seg{background:color-mix(in srgb,var(--line) 45%,transparent);padding:4px;border-radius:22px;gap:4px}
 .seg .chip{border-radius:18px}
 .seg .chip{box-shadow:none;border-color:transparent;background:transparent}
-.seg .chip[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--sh-1)}
+.seg .chip[aria-pressed="true"]{background:var(--on,var(--surface));color:var(--ink);box-shadow:var(--sh-1)}
 .seg.c3 .chip,.seg.c2 .chip{min-height:44px;font-size:.88em}
 .choice,.pick,.choicewrap{border:1.5px solid var(--hair);box-shadow:var(--sh-1);border-radius:22px}
 .choicewrap .choice{box-shadow:none}
@@ -948,7 +949,8 @@ p{margin:0}
 .badgebtn{position:relative;padding:0;background:none;border:0;box-shadow:none}
 .badgebtn .bsvg{width:46px;height:46px;filter:drop-shadow(0 4px 8px rgba(20,30,28,.28))}
 .hbadges{display:flex;flex-direction:column;gap:10px;width:100%;text-align:start;background:var(--surface);border:1px solid var(--hair);border-radius:22px;padding:14px 16px;box-shadow:var(--sh-1);cursor:pointer;color:var(--ink)}
-.hb-top{display:flex;justify-content:space-between;align-items:center;background:none;border:0;padding:0;cursor:pointer;color:inherit;width:100%}
+.hb-top{display:flex;justify-content:space-between;align-items:center;background:none;border:0;padding:0;cursor:pointer;color:inherit;width:100%;position:relative}
+.hb-top::before{content:"";position:absolute;inset:-14px 0 -9px}
 .hbadges .hb-cell{background:none;border:0;padding:4px 0;border-radius:14px;cursor:pointer;color:inherit;transition:transform .15s}
 .hbadges .hb-cell:hover,.hbadges .hb-cell:focus-visible{transform:translateY(-2px);background:var(--tint)}
 .hb-hint{color:var(--muted);text-align:center}
@@ -994,6 +996,8 @@ html.appmode .notes,html.appmode .device-caption,html.appmode .statusbar{display
 html.appmode .device-col{position:static;height:100%;gap:0;display:block}
 html.appmode .device{width:100%;max-width:none;height:100%;border-radius:0;padding:0;background:var(--bg);box-shadow:none}
 html.appmode .app{border-radius:0;height:100%;padding-top:env(safe-area-inset-top,0px)}
+@media (min-width:600px){ html.web .device{max-width:560px;margin:0 auto;box-shadow:0 0 0 1px var(--line),0 0 60px rgba(0,0,0,.06)} }
+.webaway{position:absolute;inset:0;z-index:99;background:var(--bg);display:flex;flex-direction:column;justify-content:center;gap:16px;padding:28px;text-align:center}
 html.appmode .tabbar{margin-bottom:max(14px,env(safe-area-inset-bottom,0px))}
 /* account, code sign-in, delete, report */
 .phonerow{display:grid;grid-template-columns:auto 1fr;gap:8px;direction:ltr}
@@ -1182,7 +1186,7 @@ html.offline .pstats{grid-template-columns:repeat(2,1fr)}
 .surahtabs button{flex:0 0 auto;padding:0 14px;white-space:nowrap}
 .sheet.reader .modes{display:flex;gap:4px;padding:3px;margin:0 20px 10px;border-radius:14px;background:color-mix(in srgb,var(--line) 60%,transparent)}
 .sheet.reader .modes .chip{flex:1;min-height:38px;border:0;border-radius:11px;background:none;box-shadow:none;font-size:.78em;font-weight:700;color:var(--muted);padding:4px 6px;white-space:nowrap}
-.sheet.reader .modes .chip[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--sh-1)}
+.sheet.reader .modes .chip[aria-pressed="true"]{background:var(--on,var(--surface));color:var(--ink);box-shadow:var(--sh-1)}
 .sheet.reader .sheet-body{position:relative}
 .ayah .mean{line-height:1.55}
 .readresume{position:sticky;top:6px;z-index:3;display:block;width:100%;border:0;border-radius:14px;background:var(--ink);color:var(--bg);font-size:.8em;font-weight:600;padding:10px 14px;text-align:center;cursor:pointer;box-shadow:var(--sh-2)}
@@ -1202,6 +1206,8 @@ html.offline .pstats{grid-template-columns:repeat(2,1fr)}
 .fammem:last-child{border-bottom:0}
 .fammem .tx{flex:1;min-width:0;display:flex;flex-direction:column}
 .fammem .nm{font-weight:700;overflow-wrap:anywhere}
+.person .nm,.famtot,.delbtn,.notice,h1.disp,.toast{overflow-wrap:break-word}
+h1.disp{max-width:100%}
 .famcode{font-size:2.1em;font-weight:800;letter-spacing:.12em;text-align:center;direction:ltr;padding:4px 0}
 .famsw{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}
 .famsw .chip{flex:none}
@@ -2302,6 +2308,7 @@ const STATE_V = 27;
 const STORE_URL = window.TR_STORE_URL || "", CONTACT = window.TR_CONTACT || "", APP_VER = window.TR_VERSION || "1.0";
 const OFFLINE = !!window.TR_OFFLINE;
 const CLOUD = !!(window.TR_CLOUD && TR_APP);   /* version 2: account, sync and family (see the end of the file) */
+const WEB = !!(CLOUD && window.TR_WEB);        /* the version that opens from an invite link, in the browser */
 const PRIVACY_URL = window.TR_PRIVACY_URL || "https://tasbihoon.app/privacy";
 if (OFFLINE) document.documentElement.classList.add("offline");
 if (CLOUD) document.documentElement.classList.add("cloud");
@@ -2442,13 +2449,13 @@ let mirrorAt = 0;
 let mirrorOK = !TR_APP || restored;   /* the second copy is not written before it has been read back (see the end of the file) */
 /* saved to the phone at most every 400 ms while counting, and at once when the app goes to the background.
    A second copy goes to the phone's native preferences, which the system does not clear when storage runs low. */
-function saveNow(force){
-  if (!TR_APP) return; clearTimeout(saveT); saveT = null;
+function saveNow(force, same){
+  if (!TR_APP || webOut) return; clearTimeout(saveT); saveT = null;
   let js = null;
   try { js = JSON.stringify({v:STATE_V, s:S}, (k,v)=> (k==="autoTimer"||k==="count"||k==="toast"||k==="stack") ? undefined : v); } catch(e){ return; }
   try { localStorage.setItem("tr_state", js); } catch(e){}
   const now = Date.now(); if (mirrorOK && (force === true || now - mirrorAt > 5000)){ mirrorAt = now; plg("Preferences","set",{key:"tr_state", value:js}); }
-  cloudDirty();
+  if (CLOUD && !same) cloudDirty();
 }
 function saveState(){ if (!TR_APP || saveT) return; saveT = setTimeout(saveNow, 400); }
 
@@ -2461,6 +2468,7 @@ const browserEl = document.getElementById("browser");
 function t(k, v){
   let s = (T[S.lang] && T[S.lang][k]) ?? T.en[k] ?? k;
   if (v) for (const key in v) s = s.split("{"+key+"}").join(v[key]);
+  if (CLOUD && v && v.n === "2" && S.lang === "en") s = s.replace(/\ball 2\b/, "both");
   return s;
 }
 function n(x){ return Number(x).toLocaleString(S.lang==="ar" ? "ar-EG" : "en-US"); }
@@ -2502,6 +2510,10 @@ function rollover(){
   const now = new Date(), k = dayKey(now); let changed = false;
   if (dayKey(TODAY) !== k){ TODAY = new Date(now.getFullYear(), now.getMonth(), now.getDate()); TODAY_H = hParts(TODAY) || TODAY_H; changed = true; }
   const fri = TODAY.getDay() === 5; if (S.friday !== fri){ S.friday = fri; changed = true; }
+  if (CLOUD && window.TRCloud){                             /* version 2 keeps each day and each Friday under its own date (src/list.mjs) */
+    if (S.day !== k){ TRCloud.turnDay(S, k); changed = true; }
+    if (S.friWeek !== friKey()){ TRCloud.turnWeek(S, friKey()); changed = true; }
+  }
   const M = S.my; M.hist = M.hist || {}; M.counts = M.counts || {};
   if (!S.day) S.day = k;
   if (S.day !== k){
@@ -3262,7 +3274,7 @@ R.myzikr = () => {
         ${M.building&&M.building.cat===c.id?comboBuilder(c):(ks.length?`<button class="btn quiet addz" data-act="cb-new" data-arg="${c.id}">${IC.link.replace('width="26" height="26"','width="18" height="18"')}${t("cbNew")}</button>`:"")}
         ${ks.length?`<span class="kicker" style="margin-top:4px">${t("cbSingle")}</span>`:""}
         ${ks.length?ks.map(row).join(""):`<p class="small">${t("catEmpty")}</p>`}
-        ${M.adding===c.id?`<div class="myadd"><textarea id="myText" class="input" rows="3" placeholder="${esc(t("myAddPh"))}"></textarea><label class="duanum on"><span class="small">${t("myCntLbl")}</span><input id="myCnt" type="number" inputmode="numeric" min="1" max="9999" placeholder="33" dir="ltr"></label><span class="small">${t("myAddNote")}</span>
+        ${M.adding===c.id?`<div class="myadd"><textarea id="myText" class="input" rows="3" placeholder="${esc(t("myAddPh"))}"${CLOUD?` maxlength="500"`:""}></textarea><label class="duanum on"><span class="small">${t("myCntLbl")}</span><input id="myCnt" type="number" inputmode="numeric" min="1" max="9999" placeholder="33" dir="ltr"></label><span class="small">${t("myAddNote")}</span>
           <div class="pcode-actions"><button class="btn quiet" data-act="my-add-cancel">${t("myCancel")}</button><button class="btn primary" data-act="my-add-save" data-arg="${c.id}">${t("mySave")}</button></div></div>`
         :`<button class="btn quiet addz" data-act="my-add" data-arg="${c.id}">${IC.plus.replace('width="28" height="28"','width="18" height="18"')}${t("myAddIn")}</button>`}
         ${c.own?`<button class="btn text" data-act="my-cat-del" data-arg="${c.id}">${t("catDel")}</button>`:""}
@@ -3411,7 +3423,7 @@ function privSection(p){
   return `<section class="privcard">
     <div class="priv-head"><span class="priv-ic">${IC.lock.replace('width="16" height="16"','width="18" height="18"')}</span><span><b>${t("privTitle")}</b><span class="small" style="display:block">${t("privSub",{pron:pron(p.g)})}</span></span></div>
     ${list.map(x=>`<div class="privitem"><p dir="auto">${esc(x.text)}</p><button class="privdel" data-act="priv-del" data-arg="${x.id}" aria-label="${t("privDelete")}">${IC.close.replace('width="22" height="22"','width="16" height="16"')}</button></div>`).join("")}
-    <textarea id="privtext" class="input privinput" rows="3" dir="auto" placeholder="${esc(t("privPh_"+p.g))}" data-bind="privDraft">${esc(S.privDraft||"")}</textarea>
+    <textarea id="privtext" class="input privinput" rows="3" dir="auto" placeholder="${esc(t("privPh_"+p.g))}" data-bind="privDraft"${CLOUD?` maxlength="2000"`:""}>${esc(S.privDraft||"")}</textarea>
     <button class="btn primary" data-act="priv-add">${IC.lock.replace('width="16" height="16"','width="18" height="18"')}${t("privSave")}</button>
   </section>`;
 }
@@ -3433,7 +3445,7 @@ R["today-done"] = () => {
 function personRow(p){ return `<button class="person" data-act="person" data-arg="${p.id}">
       <span class="monogram">${esc(initials(pname(p)))}</span>
       <span class="tx"><span class="nm">${esc(pname(p))}</span>
-      <span class="st">${relName(p.rel)}${p.death?" · "+esc(shortWhen(p.death)):""}${CLOUD&&p.fam?` · <span class="famtag">${esc(famName(p.fam))}</span>`:""}</span>
+      <span class="st">${relName(p.rel)}${p.death?" · "+esc(shortWhen(p.death)):""}${CLOUD&&famName(p.fam)?` · <span class="famtag">${esc(famName(p.fam))}</span>`:""}</span>
       <span class="st tnum">${rememberedLine(p)}</span></span>
       <span class="chev" style="color:var(--muted)">${IC.chev}</span></button>`; }
 function othersCount(){ return S.people.filter(p=>!isFamily(p)).length + S.publicNames.length; }
@@ -3510,7 +3522,7 @@ R.add = () => {
   return `${topbar(backBtn())}
     <h1 class="disp h1">${ed?t("editTitle"):t("addTitle")}</h1>
     <div class="field"><label for="a-name">${t("nameLabel")}</label>
-      <input class="input" id="a-name" data-bind="add.name" value="${esc(a.name)}" placeholder="${esc(S.lang==="ar"?"مثلًا: علي رضا":"For example, Ali Raza")}" autocomplete="off"></div>
+      <input class="input" id="a-name" data-bind="add.name" value="${esc(a.name)}" placeholder="${esc(S.lang==="ar"?"مثلًا: علي رضا":"For example, Ali Raza")}" autocomplete="off"${CLOUD?` maxlength="80"`:""}></div>
     <div class="field"><span style="font-weight:700">${t("relLabel")}</span>
       <div class="chips">${RELS.map(r=>`<button class="chip" data-act="arel" data-arg="${r}" aria-pressed="${a.rel===r}">${relName(r)}</button>`).join("")}</div></div>
     ${needG ? `<div class="field"><span style="font-weight:700">${t("himHer")}</span><div class="seg c2">
@@ -3521,7 +3533,7 @@ R.add = () => {
       <div class="chips">${BURIAL.map(b=>`<button class="chip" data-act="aburial" data-arg="${b}" aria-pressed="${a.burial===b}">${t("burial_"+b)}</button>`).join("")}</div></div>
     ${ed?"":`<p class="small">${t("addHint")}</p>`}
     <button class="btn primary" data-act="save-add">${t("save")}</button>
-    ${ed?(S.delAsk?`<div class="notice delask"><span class="tt">${t("removeAskT",{name:esc(pname(ed))})}</span><p>${t("removeAsk")}</p>${CLOUD&&ed.fam?`<p>${esc(t("removeAskFam",{name:pname(ed),fam:famName(ed.fam)}))}</p>`:""}<div class="pcode-actions"><button class="btn quiet" data-act="del-cancel">${t("removeNo")}</button><button class="btn danger" data-act="del-person">${t("removeYes")}</button></div></div>`:`<button class="btn text delbtn" data-act="del-ask">${t("removePerson",{name:esc(pname(ed))})}</button>`):""}
+    ${ed?(S.delAsk?`<div class="notice delask"><span class="tt">${t("removeAskT",{name:esc(pname(ed))})}</span><p>${t(CLOUD&&hasAccount()?"removeAskAcct":"removeAsk")}</p>${CLOUD&&ed.fam?`<p>${esc(t("removeAskFam",{name:pname(ed),fam:famName(ed.fam)}))}</p>`:""}<div class="pcode-actions"><button class="btn quiet" data-act="del-cancel">${t("removeNo")}</button><button class="btn danger" data-act="del-person">${t("removeYes")}</button></div></div>`:`<button class="btn text delbtn" data-act="del-ask">${t("removePerson",{name:esc(pname(ed))})}</button>`):""}
     ${CLOUD&&ed&&ed.fam?`<button class="btn text delbtn" data-act="ed-unshare">${esc(t("edUnshare",{fam:famName(ed.fam)}))}</button>`:""}`;
 };
 function dateFields(a){
@@ -3551,7 +3563,8 @@ function dateFields(a){
 
 R.settings = () => {
   const seg = (act, cur, opts, cls) => `<div class="seg ${cls}">${opts.map(([v,l,st])=>`<button class="chip" data-act="${act}" data-arg="${v}" aria-pressed="${cur===v}"${st?` style="${st}"`:""}>${l}</button>`).join("")}</div>`;
-  return `${topbar(backBtn())}<h1 class="disp h1">${t("settings")}</h1>
+  return `${topbar(backBtn())}<h1 class="disp h1">${t("settings")}</h1>${CLOUD?`
+    ${acctRow()}${homeTip()}`:""}
     <div class="field"><span class="kicker">${t("textSize")}</span>${seg("size",S.scale,[[1,t("sz1"),"font-size:.85em"],[1.15,t("sz2"),"font-size:1em"],[1.3,t("sz3"),"font-size:1.12em"]],"c3")}</div>
     <div class="field"><span class="kicker">${t("language")}</span>${seg("lang",S.lang,[["en","English"],["ar","العربية","font-family:var(--f-ar-ui)"]],"c2")}</div>
     <div class="field"><span class="kicker">${t("night")}</span>${seg("night",S.night,[["auto",t("night_auto")],["on",t("night_on")],["off",t("night_off")]],"c3")}</div>
@@ -3567,8 +3580,8 @@ ${window.TR_OFFLINE?"":`<div class="field"><span class="kicker">${t("dailyRemind
     </div>
     <div class="field"><span class="kicker">${t("hijriAdj")}</span>${seg("hadj",String(S.hijriAdj||0),[["-1",t("hadj_m")],["0",t("hadj_0")],["1",t("hadj_p")]],"c3")}<span class="small">${t("hijriAdjSub")}</span></div>
     <button class="bigrow" data-act="go" data-arg="about"><span class="ic">${IC.moon.replace('width="28" height="28"','width="24" height="24"')}</span><span class="tx"><span class="tt">${t("aboutT")}</span><span class="st">${t("aboutSub")}</span></span><span class="chev">${IC.chev}</span></button>
-    ${OFFLINE?`${CLOUD?acctRow():""}<div class="card acct"><a class="linkrow" href="${PRIVACY_URL}" target="_blank" rel="noopener"><span>${t("acctPrivacy")}</span>${IC.chev.replace('width="22" height="22"','width="18" height="18"')}</a></div>
-    <p class="small">${t("offlineNote")}</p>`:`<div class="field"><span class="kicker">${t("acct")}</span>
+    ${OFFLINE?`<div class="card acct"><a class="linkrow" href="${PRIVACY_URL}" target="_blank" rel="noopener"><span>${t("acctPrivacy")}</span>${IC.chev.replace('width="22" height="22"','width="18" height="18"')}</a></div>
+    ${CLOUD && CS.user ? "" : `<p class="small">${t("offlineNote")}</p>`}`:`<div class="field"><span class="kicker">${t("acct")}</span>
     ${S.signedIn ? `<div class="card acct">
       <div class="acct-head"><span class="otp-ic sm">${S.signedIn==="Email"?"@":S.signedIn==="Apple"?"":S.signedIn==="Google"?"G":IC.wa}</span><span><b style="display:block">${t("acctSigned",{via:S.signedIn})}</b><span class="small tnum" dir="ltr">${S.signedIn==="WhatsApp"||S.signedIn==="SMS"?esc(S.cc+" "+S.phone.replace(/\d{3}(\d{4})$/,"••• $1")):"amna@example.com"}</span></span></div>
       ${[["acctPrivacy","Opens tasbihoon.app/privacy"],["acctTerms","Opens tasbihoon.app/terms"],["acctData",t("dataToast")],["acctHelp","help@tasbihoon.app"]].map(([k,m])=>`<button class="linkrow" data-act="toast" data-arg="${esc(m)}"><span>${t(k)}</span>${IC.chev.replace('width="22" height="22"','width="18" height="18"')}</button>`).join("")}
@@ -4299,7 +4312,7 @@ function render(resetScroll){
   renderNotes();
   syncTries();
   saveState();
-  cloudTick();
+  if (CLOUD) cloudTick();
 }
 
 function playEnter(dir){
@@ -4528,7 +4541,7 @@ const A = {
   back: () => back(),
   home: () => goHome(),
   tab: a => { if (OFFLINE && !V1_SCREENS.has(a)) return; stopAuto(); S.stack = []; S.screen = a; S.navDir = "fade"; render(true); },
-  lang: a => { S.lang = a; render(false); },
+  lang: a => { S.lang = a; if (CLOUD){ S.langSet = true; if (cloud) cloud.setLanguage(a); } render(false); },
   size: a => { S.scale = Number(a); render(false); },
   night: a => { S.night = a; render(false); },
   rem: a => { S.reminder = a; render(false); },
@@ -4782,587 +4795,645 @@ app.addEventListener("input", e => {
 
 /* ================================================================== version 2: account, sync and family
    Only in a build made with the cloud layer (TR_CLOUD and www/cloud.js). In the offline build CLOUD is false and none of this runs.
-   - Your own list is kept on the phone first. When you are signed in, a copy goes to your account, so it comes back on a new phone.
-   - A family shares loved ones. Each person reads on their own phone; the family sees the total.
-   - Family counts and personal changes made offline are kept and sent later. */
-var CS = null, cloud = null, SY = null, FAM = null;
+   - Your own list is kept on the phone first. When you are signed in, src/sync.mjs keeps the copy in your account the same.
+   - A family shares loved ones. Each person reads on their own phone; the family sees the total. Who someone is to you stays with you.
+   - Someone who was invited can join with only a name (a guest). Their list stays on their phone.
+   - What you do without internet is kept and sent later. */
+var CS = null, cloud = null, SYNC = null, FAM = null;
+const WEB_URL = !CLOUD ? "" : WEB ? location.origin + location.pathname : (window.TR_WEB_URL || ""), MAX_FAMILIES = 10;      // where an invite link leads
 if (CLOUD){
   Object.assign(T.en,{
     fam:"Family", acctT:"Account", acctRowSubOut:"Optional. Keep your list safe and share it with family.", acctRowSubIn:"Signed in as {name}",
+    acctRowSubGuest:"{name}. You joined without an account.", acctRowSubAsk:"Please answer one question about your list.",
     acLead:"With an account, your list and counts are also kept in your account, so they come back on a new phone. You can share loved ones with your family too.",
-    acSignIn:"Sign in", acCreate:"Create account", acName:"Your name", acNameHint:"Your family will see this name.", acEmail:"Email", acPass:"Password", acPassHint:"At least 6 characters.",
+    acSignIn:"Sign in", acCreate:"Create account", acName:"Your name", acNameHint:"Your family will see this name.", acEmail:"Email", acPass:"Password", acPassHint:"At least 8 characters.",
     acForgot:"Forgot your password?", acResetSent:"If there is an account for {email}, we sent it a link to choose a new password.", acEmailFirst:"Type your email first.",
     acWait:"Please wait…", acOptional:"An account is optional. Without one, everything stays on this phone.",
     acSaveName:"Save name", acNameSaved:"Your name was saved.", acSignedIn:"You are signed in.",
+    acMail:"We sent a link to {email}. Open it to confirm that the address is yours.", acMailWhy:"If the address is wrong, you will not be able to get back in when you forget your password.",
+    acMailAgain:"Send the link again", acMailSent:"The link is on its way. Look in your spam folder too.",
     syLoading:"Loading your account…", sySaving:"Saving to your account…", sySaved:"Your list is saved in your account.",
-    syOffline:"No internet. Your changes are kept on this phone and saved when you are online.", syError:"Could not save to your account. It will try again.",
+    syWaiting:"Your changes are kept on this phone. They go to your account in a little while.",
+    syOffline:"No internet. Your changes are kept on this phone and saved when you are online.", syError:"Could not reach your account. Your changes are kept on this phone, and it will try again.",
+    syLimit:"Your account was saved very often today. Everything is kept on this phone and goes to your account later.",
+    syBig:"Your list has become too big for your account. Everything is still on this phone. Remove some long private duas to save it again.",
+    syUpdate:"Your list was saved by a newer version of the app. Update the app on this phone.",
     acOut:"Sign out", acOutNote:"Your list stays on this phone after you sign out.", acOutDone:"You are signed out. Your list is still on this phone.", tapAgainOut:"Tap again to sign out",
+    acOutLeft:"You are signed out. Your newest changes are only on this phone until you sign in again.",
+    acOutOther:"You were signed out. The password was changed or the account was deleted on another phone. Your list is still on this phone.", acctRowSubLost:"You were signed out. Tap to sign in again.",
     acDel:"Delete my account", acDelT:"Delete your account?",
     acDelBody:"Your account, the copy of your list in it and your place in your families are deleted. Loved ones you shared stay with the family. Your list stays on this phone. This cannot be undone.",
     acDelPass:"Type your password to confirm", acDelYes:"Delete account", acDelNo:"Keep my account", acDelDone:"Your account was deleted. Your list is still on this phone.",
-    chT:"Your account already has a list", chBody:"This phone has a list too. What should happen?", chBoth:"Combine both lists", chBothSub:"Everyone from both lists is kept. For each count, the higher number is kept.",
+    gaT:"Keep your place in the family", gaBody:"You joined with only your name, so your place is on this phone only. Add an email and a password to keep it when you change phones. Your list is then kept in your account too.",
+    gaAdd:"Add my email", gaDone:"Your account is ready. Your place in the family is kept.", gaInUse:"There is already an account with this email. Sign out here first, then sign in and join with the code again.",
+    gaOutNote:"A guest cannot sign in again. When you sign out, you also leave your family. Your list stays on this phone.", tapAgainGuest:"Tap again to sign out and leave your family",
+    chT:"Your account already has a list", chBody:"This phone has a list too. What should happen?", chBoth:"Combine both lists", chBothSub:"Everyone from both lists is kept, and the counts are added together.",
     chAcct:"Use my account's list", chPhone:"Use this phone's list", chDone:"Done. Your list will be kept in your account.",
-    erEmail:"That email address does not look right.", erPass:"Use a password of at least 6 characters.", erInUse:"There is already an account with this email. Sign in instead.",
+    tapAgainAcct:"Tap again. This phone's list will be replaced by the one in your account.", tapAgainPhone:"Tap again. The list in your account will be replaced by this phone's list.",
+    chOtherT:"This list came from another account", chOtherBody:"The list on this phone belongs to the account that was used here before. Should it be saved in this account too?",
+    chKeep:"Yes, save it in this account", chEmpty:"No, start with an empty list", tapAgainEmpty:"Tap again to clear the list on this phone.",
+    erEmail:"That email address does not look right.", erPass:"Use a password of at least 8 characters.", erInUse:"There is already an account with this email. Sign in instead.",
     erWrong:"The email or password is not right.", erMany:"Too many tries. Please wait a few minutes and try again.", erNet:"No internet connection. Please try again when you are online.",
     erOther:"Something went wrong. Please try again.", erName:"Type your name.", erNotSet:"Accounts are not switched on in this version of the app yet.",
+    erBusy:"The online service is very busy now. Everything is kept on this phone. Please try again later.",
+    erTries:"Too many codes were tried. Please wait an hour and try again.", erFull:"This family is full, or its code has just changed. Ask for a new code.",
+    erFams:"You have already started 5 families, which is the most for one account.", erJoined:"You are already in 10 families. Leave one first.",
+    erPeople:"This family already shares 60 loved ones, which is the most.", erGone:"This family is no longer there.",
     fmLeadOut:"Share your loved ones with your family. Everyone reads for them on their own phone, and you all see what the family has read together.",
-    fmSignIn:"Sign in or create an account", fmNoneT:"Start a family or join one", fmNewName:"Family name", fmNewPh:"For example, The Ahmed family", fmNameFirst:"Type a name for the family.",
-    fmCreate:"Start a family", fmJoin:"Join with a code", fmJoinSub:"Someone in your family sends you an 8-digit code.",
-    fmMembers:"Members ({n})", fmYou:"you", fmOwner:"Owner", fmPeople:"Shared loved ones", fmPeopleEmpty:"No one is shared yet. Share a loved one so the family can read for them together.",
-    fmTogether:"Together: {n} zikr · {d} · {k}", fmDuas1:"1 dua", fmDuasN:"{n} duas", fmPeople1:"1 person", fmPeopleN:"{n} people", fmShareP:"Share a loved one with this family", fmPickNone:"Everyone in your list is already shared. Add a loved one first.",
+    fmSignIn:"Sign in or create an account", fmNoneT:"Start a family or join one", fmNewName:"Family name", fmNewPh:"The Ahmed family", fmNameFirst:"Type a name for the family.",
+    fmCreate:"Start a family", fmJoin:"Join with a code", fmJoinSub:"Someone in your family sends you an 8-digit code.", fmJoinSub0:"Someone in your family sends you an 8-digit code. You do not need an account.",
+    fmMembers:"Members ({n})", fmAll:"Show all {n}", fmYou:"you", fmOwner:"Owner", fmGuest:"Guest", fmPeople:"Shared loved ones", fmPeopleEmpty:"No one is shared yet. Share a loved one so the family can read for them together.",
+    fmTogether:"Together: {x}", fmNoneYet:"Nothing read together yet", fmZikr:"{n} zikr", fmDuas1:"1 dua", fmDuasN:"{n} duas", fmPeople1:"1 person", fmPeopleN:"{n} people", fmShareP:"Share a loved one", fmPickNone:"Everyone in your list is already shared. Add a loved one first.",
     fmShared:"{name} is now shared with {fam}.", fmHidden:"Not in your list", fmUnhide:"Add to my list",
-    fmCode:"Invite code", fmCodeSub:"A code works for 14 days. Anyone who has it can join, so send it only to family.", fmSendCode:"Send the code", fmNewCode:"Make a new code",
-    fmNewCodeDone:"New code made. The old code no longer works.",
+    fmCode:"Invite code", fmCodeTill:"Works until {d}. Anyone who has it can join, so send it only to family.", fmCodeOver:"This code has ended.", fmCodeOverG:"Someone in the family who has an account can make a new one.",
+    fmFull:"This family has 50 members, which is the most.", fmSendCode:"Send the invite", fmNewCode:"Make a new code", tapAgainCode:"Tap again to make a new code. The old one stops working.",
+    fmNewCodeDone:"New code made. The old code no longer works.", fmSlow:"The connection is slow. This will finish by itself.",
     fmInviteMsg:"Assalamu alaikum. Join our family \"{fam}\" in Tasbihoon Rahma, so we can read and make dua for our loved ones together.\n\nOpen the app, tap Family, then \"Join with a code\", and type: {code}",
-    fmLeave:"Leave this family", tapAgainLeave:"Tap again to leave the family", fmLeft:"You left {fam}. Its loved ones stay in your list.",
-    fmRename:"Rename", fmRenameSave:"Save", fmRemove:"Remove", tapAgainRemove:"Tap again to remove {name}", fmRemoved:"{name} was removed. A new invite code was made.",
+    fmInviteLink:"Assalamu alaikum. Join our family \"{fam}\" in Tasbihoon Rahma, so we can read and make dua for our loved ones together.\n\nTap to join on any phone. You do not need to install anything:\n{link}\n\nIf you have the app: tap Family, then \"Join with a code\", and type {code}",
+    fmLeave:"Leave this family", tapAgainLeave:"Tap again to leave the family", fmLeft:"You left {fam}. Its loved ones stay in your list.", fmNoLonger:"You are no longer in {fam}. Its loved ones stay in your list.",
+    fmRename:"Rename", fmRenameSave:"Save", fmRenameNo:"Cancel", fmRemove:"Remove", tapAgainRemove:"Tap again to remove {name}", fmRemoved:"{name} was removed. A new invite code was made.",
     fmOnline:"You need an internet connection for this.", fmCreated:"Your family is ready. Send the code to invite them.", fmAnother:"Start or join another family",
+    fmGuestStart:"To start your own family, first add an email in your account.", fmGuestKeep:"Add an email, so you can come back on another phone.", fmGuestKeepI:"Add an email. Safari may clear this page when you do not open it for a week.", fmAskFirst:"Your account has a question about your list. Answer it first, then the family's loved ones appear in your list.", fmOpenAcct:"Open Account",
     jnT:"Join a family", jnLead:"Type the 8-digit code that someone in your family sent you. You can also paste it.", jnFound:"{who} invited you to {fam}", jnFound0:"You are invited to {fam}",
-    jnYourName:"Your name in this family", jnBtn:"Join", jnBad:"That code did not work. Check it, or ask for a new one.", jnExpired:"That code has expired. Ask for a new one.",
+    jnLinkT:"You are invited to a family", jnLinkLead:"Someone in your family wants to read and make dua with you for the ones you love. Type your name to join. You do not need an account.",
+    jnYourName:"Your name in this family", jnBtn:"Join", jnBad:"That code did not work. Check it, or ask for a new one.", jnExpired:"That code has expired. Ask for a new one.", jnNeedCode:"Type the 8 digits of the code.",
+    jnHave:"I have an account", jnNoGuest:"Joining without an account is not switched on yet. Create an account to join.",
     jnDone:"You joined {fam}.", jnAlready:"You are already in {fam}.",
-    pfShared:"Shared with {fam}", pfBy:"Shared by {who}", pfByMe:"Shared by you", pfShareWith:"Share with {fam}",
-    edLocked:"{who} shared {name} with {fam}. Only they or the family's owner can change the name and dates. The relation is yours only.",
+    pfShared:"Shared with {fam}", pfBy:"Shared by {who}", pfByMe:"Shared by you", pfSince:"Counted since {d}", pfShareWith:"Share with {fam}",
+    rel_family:"Family", relAskT:"Who is {name} to you?", relAskB:"Only you see your answer.", relAskBtn:"Choose",
+    edLocked:"{who} shared {name} with {fam}. Only they or the family's owner can change the name and dates. The relation is yours only.", edLocked0:"{name} is shared with {fam}. Only the family's owner can change the name and dates. The relation is yours only.",
     edUnshare:"Stop sharing with {fam}", tapAgainUnshare:"Tap again to stop sharing", edUnshared:"{name} is no longer shared. They stay in your list.",
-    removeAskFam:"{name} stays shared with {fam}.",
+    removeAskFam:"{name} stays shared with {fam}.", removeAskAcct:"The counts and private duas you saved here will be deleted from all your phones. This cannot be undone.",
     wl3:"No account needed. You can add one any time.", pr3:"An account is optional. Without one, everything you add stays on this phone.",
-    offlineNote:"Without an account, everything you add stays on this phone.", myPrivate:"Private. Only you can see it."
+    offlineNote:"Without an account, everything you add stays on this phone.", myPrivate:"Private. Only you can see it.",
+    wbHomeT:"Keep it on your Home Screen", wbAdd:"It then opens like an app, also without internet.",
+    wbIosJoin:"Best on an iPhone: tap Share in Safari, then \"Add to Home Screen\", and join from there. It then works like an app and your place is kept. If it asks for a code, type {code}. You can also just join here.",
+    wbIos:"Tap Share in Safari, then \"Add to Home Screen\". Open it from there, then sign in or join with the code.",
+    wbAway:"Tasbihoon Rahma is open in another window.", wbHere:"Use it here"
   });
   Object.assign(T.ar,{
     fam:"العائلة", acctT:"الحساب", acctRowSubOut:"اختياري. احفظ قائمتك وشاركها مع عائلتك.", acctRowSubIn:"مسجّل باسم {name}",
+    acctRowSubGuest:"{name}. انضممت من دون حساب.", acctRowSubAsk:"أجب من فضلك عن سؤال واحد بشأن قائمتك.",
     acLead:"مع الحساب تُحفظ قائمتك وأعدادك في حسابك أيضًا، فتعود إليك على هاتف جديد. ويمكنك كذلك مشاركة أحبّتك مع عائلتك.",
-    acSignIn:"تسجيل الدخول", acCreate:"إنشاء حساب", acName:"اسمك", acNameHint:"سيرى أفراد عائلتك هذا الاسم.", acEmail:"البريد الإلكتروني", acPass:"كلمة المرور", acPassHint:"٦ أحرف على الأقل.",
+    acSignIn:"تسجيل الدخول", acCreate:"إنشاء حساب", acName:"اسمك", acNameHint:"سيرى أفراد عائلتك هذا الاسم.", acEmail:"البريد الإلكتروني", acPass:"كلمة المرور", acPassHint:"٨ أحرف على الأقل.",
     acForgot:"نسيت كلمة المرور؟", acResetSent:"إن كان هناك حساب للبريد {email} فقد أرسلنا إليه رابطًا لاختيار كلمة مرور جديدة.", acEmailFirst:"اكتب بريدك الإلكتروني أولًا.",
     acWait:"لحظة من فضلك…", acOptional:"الحساب اختياري. من دونه يبقى كل شيء على هذا الهاتف.",
     acSaveName:"حفظ الاسم", acNameSaved:"تم حفظ اسمك.", acSignedIn:"تم تسجيل الدخول.",
+    acMail:"أرسلنا رابطًا إلى {email}. افتحه لتأكيد أن العنوان لك.", acMailWhy:"إن كان العنوان خاطئًا فلن تستطيع الدخول مجددًا إذا نسيت كلمة المرور.",
+    acMailAgain:"أعد إرسال الرابط", acMailSent:"أُرسل الرابط. تحقّق من البريد غير المرغوب فيه أيضًا.",
     syLoading:"جارٍ تحميل حسابك…", sySaving:"جارٍ الحفظ في حسابك…", sySaved:"قائمتك محفوظة في حسابك.",
-    syOffline:"لا يوجد إنترنت. تبقى تغييراتك على هذا الهاتف وتُحفظ عند الاتصال.", syError:"تعذّر الحفظ في حسابك. ستتم المحاولة مجددًا.",
+    syWaiting:"تغييراتك محفوظة على هذا الهاتف، وستُحفظ في حسابك بعد قليل.",
+    syOffline:"لا يوجد إنترنت. تبقى تغييراتك على هذا الهاتف وتُحفظ عند الاتصال.", syError:"تعذّر الوصول إلى حسابك. تغييراتك محفوظة على هذا الهاتف، وستتم المحاولة مجددًا.",
+    syLimit:"حُفظ حسابك مرات كثيرة اليوم. كل شيء محفوظ على هذا الهاتف، وسيُحفظ في حسابك لاحقًا.",
+    syBig:"أصبحت قائمتك أكبر مما يتسع له حسابك. كل شيء ما زال على هذا الهاتف. احذف بعض الأدعية الخاصة الطويلة لتُحفظ من جديد.",
+    syUpdate:"حُفظت قائمتك من إصدار أحدث من التطبيق. حدّث التطبيق على هذا الهاتف.",
     acOut:"تسجيل الخروج", acOutNote:"تبقى قائمتك على هذا الهاتف بعد تسجيل الخروج.", acOutDone:"تم تسجيل الخروج. قائمتك ما زالت على هذا الهاتف.", tapAgainOut:"اضغط مرة أخرى لتسجيل الخروج",
+    acOutLeft:"تم تسجيل الخروج. أحدث تغييراتك على هذا الهاتف فقط حتى تسجّل الدخول من جديد.",
+    acOutOther:"تم تسجيل خروجك، لأن كلمة المرور تغيّرت أو حُذف الحساب من هاتف آخر. قائمتك ما زالت على هذا الهاتف.", acctRowSubLost:"تم تسجيل خروجك. اضغط لتسجيل الدخول من جديد.",
     acDel:"حذف حسابي", acDelT:"حذف حسابك؟",
     acDelBody:"سيُحذف حسابك ونسخة قائمتك فيه ومكانك في عائلاتك. يبقى من شاركتهم من أحبّتك مع العائلة، وتبقى قائمتك على هذا الهاتف. لا يمكن التراجع عن ذلك.",
     acDelPass:"اكتب كلمة المرور للتأكيد", acDelYes:"حذف الحساب", acDelNo:"إبقاء حسابي", acDelDone:"حُذف حسابك. قائمتك ما زالت على هذا الهاتف.",
-    chT:"في حسابك قائمة محفوظة", chBody:"وعلى هذا الهاتف قائمة أيضًا. ماذا تريد؟", chBoth:"ادمج القائمتين", chBothSub:"يبقى الجميع من القائمتين، ولكل عدد يُؤخذ الأكبر.",
+    gaT:"احفظ مكانك في العائلة", gaBody:"انضممت باسمك فقط، فمكانك محفوظ على هذا الهاتف وحده. أضف بريدًا إلكترونيًا وكلمة مرور ليبقى مكانك إذا غيّرت هاتفك، وتُحفظ قائمتك عندئذ في حسابك أيضًا.",
+    gaAdd:"أضف بريدي", gaDone:"حسابك جاهز، ومكانك في العائلة محفوظ.", gaInUse:"يوجد حساب بهذا البريد. سجّل الخروج هنا أولًا، ثم سجّل الدخول وانضم بالرمز من جديد.",
+    gaOutNote:"لا يستطيع الضيف تسجيل الدخول من جديد. عند تسجيل الخروج تغادر عائلتك أيضًا، وتبقى قائمتك على هذا الهاتف.", tapAgainGuest:"اضغط مرة أخرى لتسجيل الخروج ومغادرة عائلتك",
+    chT:"في حسابك قائمة محفوظة", chBody:"وعلى هذا الهاتف قائمة أيضًا. ماذا تريد؟", chBoth:"ادمج القائمتين", chBothSub:"يبقى الجميع من القائمتين، وتُجمع الأعداد معًا.",
     chAcct:"استخدم قائمة حسابي", chPhone:"استخدم قائمة هذا الهاتف", chDone:"تم. ستُحفظ قائمتك في حسابك.",
-    erEmail:"عنوان البريد الإلكتروني غير صحيح.", erPass:"استخدم كلمة مرور من ٦ أحرف على الأقل.", erInUse:"يوجد حساب بهذا البريد. سجّل الدخول بدلًا من ذلك.",
+    tapAgainAcct:"اضغط مرة أخرى. ستحل قائمة حسابك محل قائمة هذا الهاتف.", tapAgainPhone:"اضغط مرة أخرى. ستحل قائمة هذا الهاتف محل قائمة حسابك.",
+    chOtherT:"هذه القائمة من حساب آخر", chOtherBody:"القائمة على هذا الهاتف تعود إلى الحساب الذي استُخدم هنا من قبل. هل تريد حفظها في هذا الحساب أيضًا؟",
+    chKeep:"نعم، احفظها في هذا الحساب", chEmpty:"لا، ابدأ بقائمة فارغة", tapAgainEmpty:"اضغط مرة أخرى لمسح القائمة من هذا الهاتف.",
+    erEmail:"عنوان البريد الإلكتروني غير صحيح.", erPass:"استخدم كلمة مرور من ٨ أحرف على الأقل.", erInUse:"يوجد حساب بهذا البريد. سجّل الدخول بدلًا من ذلك.",
     erWrong:"البريد الإلكتروني أو كلمة المرور غير صحيحة.", erMany:"محاولات كثيرة. انتظر بضع دقائق ثم حاول مجددًا.", erNet:"لا يوجد اتصال بالإنترنت. حاول مجددًا عند الاتصال.",
     erOther:"حدث خطأ. حاول مجددًا.", erName:"اكتب اسمك.", erNotSet:"الحسابات غير مفعّلة في هذا الإصدار من التطبيق بعد.",
+    erBusy:"الخدمة مشغولة جدًا الآن. كل شيء محفوظ على هذا الهاتف. حاول لاحقًا.",
+    erTries:"جُرّبت رموز كثيرة. انتظر ساعة ثم حاول من جديد.", erFull:"هذه العائلة مكتملة، أو تغيّر رمزها للتو. اطلب رمزًا جديدًا.",
+    erFams:"بدأت ٥ عائلات من قبل، وهو الحد الأقصى لكل حساب.", erJoined:"أنت في ١٠ عائلات بالفعل. غادر إحداها أولًا.",
+    erPeople:"في هذه العائلة ٦٠ شخصًا مشتركًا، وهو الحد الأقصى.", erGone:"لم تعد هذه العائلة موجودة.",
     fmLeadOut:"شارك أحبّتك مع عائلتك. يقرأ كلٌّ منكم لهم على هاتفه، وترون جميعًا ما قرأته العائلة معًا.",
-    fmSignIn:"سجّل الدخول أو أنشئ حسابًا", fmNoneT:"ابدأ عائلة أو انضم إلى واحدة", fmNewName:"اسم العائلة", fmNewPh:"مثلًا: عائلة أحمد", fmNameFirst:"اكتب اسمًا للعائلة.",
-    fmCreate:"ابدأ عائلة", fmJoin:"انضم برمز", fmJoinSub:"يرسل لك أحد أفراد عائلتك رمزًا من ٨ أرقام.",
-    fmMembers:"الأعضاء ({n})", fmYou:"أنت", fmOwner:"المشرف", fmPeople:"الأحبّة المشتركون", fmPeopleEmpty:"لم يُشارَك أحد بعد. شارك أحد أحبّتك لتقرأ له العائلة معًا.",
-    fmTogether:"معًا: الذكر {n} · {d} · {k}", fmDuas1:"الأدعية {n}", fmDuasN:"الأدعية {n}", fmPeople1:"المشاركون {n}", fmPeopleN:"المشاركون {n}", fmShareP:"شارك أحد أحبّتك مع هذه العائلة", fmPickNone:"كل من في قائمتك مشارَك بالفعل. أضف أحدًا أولًا.",
+    fmSignIn:"سجّل الدخول أو أنشئ حسابًا", fmNoneT:"ابدأ عائلة أو انضم إلى واحدة", fmNewName:"اسم العائلة", fmNewPh:"عائلة أحمد", fmNameFirst:"اكتب اسمًا للعائلة.",
+    fmCreate:"ابدأ عائلة", fmJoin:"انضم برمز", fmJoinSub:"يرسل لك أحد أفراد عائلتك رمزًا من ٨ أرقام.", fmJoinSub0:"يرسل لك أحد أفراد عائلتك رمزًا من ٨ أرقام. لا تحتاج إلى حساب.",
+    fmMembers:"الأعضاء ({n})", fmAll:"اعرض الكل ({n})", fmYou:"أنت", fmOwner:"المشرف", fmGuest:"ضيف", fmPeople:"الأحبّة المشتركون", fmPeopleEmpty:"لم يُشارَك أحد بعد. شارك أحد أحبّتك لتقرأ له العائلة معًا.",
+    fmTogether:"معًا: {x}", fmNoneYet:"لم يُقرأ شيء معًا بعد", fmZikr:"الذكر {n}", fmDuas1:"الأدعية {n}", fmDuasN:"الأدعية {n}", fmPeople1:"المشاركون {n}", fmPeopleN:"المشاركون {n}", fmShareP:"شارك أحد أحبّتك", fmPickNone:"كل من في قائمتك مشارَك بالفعل. أضف أحدًا أولًا.",
     fmShared:"تمت مشاركة {name} مع {fam}.", fmHidden:"ليس في قائمتك", fmUnhide:"أضِف إلى قائمتي",
-    fmCode:"رمز الدعوة", fmCodeSub:"يعمل الرمز ١٤ يومًا. يستطيع أي شخص لديه الرمز أن ينضم، فأرسله لعائلتك فقط.", fmSendCode:"أرسل الرمز", fmNewCode:"أنشئ رمزًا جديدًا",
-    fmNewCodeDone:"أُنشئ رمز جديد. الرمز القديم لم يعد يعمل.",
+    fmCode:"رمز الدعوة", fmCodeTill:"يعمل حتى {d}. يستطيع أي شخص لديه الرمز أن ينضم، فأرسله لعائلتك فقط.", fmCodeOver:"انتهت صلاحية هذا الرمز.", fmCodeOverG:"يستطيع أحد أفراد العائلة ممن لديه حساب أن ينشئ رمزًا جديدًا.",
+    fmFull:"في هذه العائلة ٥٠ عضوًا، وهو الحد الأقصى.", fmSendCode:"أرسل الدعوة", fmNewCode:"أنشئ رمزًا جديدًا", tapAgainCode:"اضغط مرة أخرى لإنشاء رمز جديد. سيتوقف الرمز القديم.",
+    fmNewCodeDone:"أُنشئ رمز جديد. الرمز القديم لم يعد يعمل.", fmSlow:"الاتصال بطيء. ستكتمل العملية من تلقاء نفسها.",
     fmInviteMsg:"السلام عليكم. انضم إلى عائلتنا «{fam}» في تطبيق تسبيحون رحمة، لنقرأ وندعو لأحبّتنا معًا.\n\nافتح التطبيق، ثم «العائلة»، ثم «انضم برمز»، واكتب: {code}",
-    fmLeave:"مغادرة هذه العائلة", tapAgainLeave:"اضغط مرة أخرى لمغادرة العائلة", fmLeft:"غادرت {fam}. يبقى أحبّتها في قائمتك.",
-    fmRename:"إعادة التسمية", fmRenameSave:"حفظ", fmRemove:"إزالة", tapAgainRemove:"اضغط مرة أخرى لإزالة {name}", fmRemoved:"أُزيل {name}، وأُنشئ رمز دعوة جديد.",
+    fmInviteLink:"السلام عليكم. انضم إلى عائلتنا «{fam}» في تسبيحون رحمة، لنقرأ وندعو لأحبّتنا معًا.\n\nاضغط للانضمام من أي هاتف، ولا حاجة إلى تثبيت شيء:\n{link}\n\nإن كان التطبيق لديك: افتح «العائلة»، ثم «انضم برمز»، واكتب {code}",
+    fmLeave:"مغادرة هذه العائلة", tapAgainLeave:"اضغط مرة أخرى لمغادرة العائلة", fmLeft:"غادرت {fam}. يبقى أحبّتها في قائمتك.", fmNoLonger:"لم تعد في {fam}. يبقى أحبّتها في قائمتك.",
+    fmRename:"إعادة التسمية", fmRenameSave:"حفظ", fmRenameNo:"إلغاء", fmRemove:"إزالة", tapAgainRemove:"اضغط مرة أخرى لإزالة {name}", fmRemoved:"تمت إزالة {name}، وأُنشئ رمز دعوة جديد.",
     fmOnline:"تحتاج إلى اتصال بالإنترنت لذلك.", fmCreated:"عائلتك جاهزة. أرسل الرمز لدعوتهم.", fmAnother:"ابدأ عائلة أخرى أو انضم إليها",
-    jnT:"الانضمام إلى عائلة", jnLead:"اكتب الرمز المكوّن من ٨ أرقام الذي أرسله لك أحد أفراد عائلتك، أو الصقه.", jnFound:"دعاك {who} إلى {fam}", jnFound0:"أنت مدعو إلى {fam}",
-    jnYourName:"اسمك في هذه العائلة", jnBtn:"انضمام", jnBad:"لم ينجح هذا الرمز. تحقّق منه أو اطلب رمزًا جديدًا.", jnExpired:"انتهت صلاحية هذا الرمز. اطلب رمزًا جديدًا.",
+    fmGuestStart:"لتبدأ عائلتك الخاصة أضف أولًا بريدًا إلكترونيًا في حسابك.", fmGuestKeep:"أضف بريدًا إلكترونيًا لتعود من هاتف آخر.", fmGuestKeepI:"أضف بريدًا إلكترونيًا، فقد يمسح Safari هذه الصفحة إن لم تفتحها أسبوعًا.", fmAskFirst:"في حسابك سؤال بشأن قائمتك. أجب عنه أولًا، ثم يظهر أحبّة العائلة في قائمتك.", fmOpenAcct:"افتح الحساب",
+    jnT:"الانضمام إلى عائلة", jnLead:"اكتب الرمز المكوّن من ٨ أرقام الذي أرسله لك أحد أفراد عائلتك، أو الصقه.", jnFound:"دعوة من {who} إلى {fam}", jnFound0:"أنت مدعو إلى {fam}",
+    jnLinkT:"أنت مدعو إلى عائلة", jnLinkLead:"يريد أحد أفراد عائلتك أن تقرأوا وتدعوا معًا لمن تحبّون. اكتب اسمك لتنضم. لا تحتاج إلى حساب.",
+    jnYourName:"اسمك في هذه العائلة", jnBtn:"انضمام", jnBad:"لم ينجح هذا الرمز. تحقّق منه أو اطلب رمزًا جديدًا.", jnExpired:"انتهت صلاحية هذا الرمز. اطلب رمزًا جديدًا.", jnNeedCode:"اكتب أرقام الرمز الثمانية.",
+    jnHave:"لدي حساب", jnNoGuest:"الانضمام من دون حساب غير مفعّل بعد. أنشئ حسابًا لتنضم.",
     jnDone:"انضممت إلى {fam}.", jnAlready:"أنت بالفعل في {fam}.",
-    pfShared:"مشارَك مع {fam}", pfBy:"شاركه {who}", pfByMe:"مشارَك منك", pfShareWith:"شارك مع {fam}",
-    edLocked:"شارك {who} {name} مع {fam}. لا يغيّر الاسم والتواريخ إلا هو أو مشرف العائلة. أما صلة القرابة فتخصّك وحدك.",
-    edUnshare:"إيقاف المشاركة مع {fam}", tapAgainUnshare:"اضغط مرة أخرى لإيقاف المشاركة", edUnshared:"لم يعد {name} مشارَكًا، ويبقى في قائمتك.",
-    removeAskFam:"يبقى {name} مشارَكًا مع {fam}.",
+    pfShared:"مشاركة مع {fam}", pfBy:"بمشاركة من {who}", pfByMe:"بمشاركة منك", pfSince:"العدّ منذ {d}", pfShareWith:"شارك مع {fam}",
+    rel_family:"من العائلة", relAskT:"ما صلة {name} بك؟", relAskB:"لا يرى إجابتك أحد غيرك.", relAskBtn:"اختر",
+    edLocked:"{name} في قائمة {fam} بمشاركة من {who}. لا يغيّر الاسم والتواريخ إلا من شارك الاسم أو مشرف العائلة. أما صلة القرابة فتخصّك وحدك.", edLocked0:"{name} في قائمة {fam}. لا يغيّر الاسم والتواريخ إلا مشرف العائلة. أما صلة القرابة فتخصّك وحدك.",
+    edUnshare:"إيقاف المشاركة مع {fam}", tapAgainUnshare:"اضغط مرة أخرى لإيقاف المشاركة", edUnshared:"توقفت مشاركة {name}، ويبقى الاسم في قائمتك.",
+    removeAskFam:"تستمر مشاركة {name} مع {fam}.", removeAskAcct:"سيُحذف من كل هواتفك ما حفظته هنا من أعداد وأدعية خاصة. لا يمكن التراجع عن ذلك.",
     wl3:"لا حاجة إلى حساب، ويمكنك إضافته متى شئت.", pr3:"الحساب اختياري. من دونه يبقى كل ما تضيفه على هذا الهاتف.",
-    offlineNote:"من دون حساب يبقى كل ما تضيفه على هذا الهاتف.", myPrivate:"خاص. لا يراه غيرك."
+    offlineNote:"من دون حساب يبقى كل ما تضيفه على هذا الهاتف.", myPrivate:"خاص. لا يراه غيرك.",
+    wbHomeT:"احفظه على شاشتك الرئيسية", wbAdd:"فيُفتح كتطبيق، ويعمل بلا إنترنت أيضًا.",
+    wbIosJoin:"الأفضل على الآيفون: اضغط زر المشاركة في Safari، ثم «إضافة إلى الشاشة الرئيسية»، وانضم من هناك، فيعمل كتطبيق ويُحفظ مكانك. وإن طُلب منك رمز فاكتب {code}. ويمكنك أيضًا الانضمام هنا مباشرة.",
+    wbIos:"اضغط زر المشاركة في Safari، ثم «إضافة إلى الشاشة الرئيسية». افتحه من هناك، ثم سجّل الدخول أو انضم بالرمز.",
+    wbAway:"تسبيحون رحمة مفتوح في نافذة أخرى.", wbHere:"استخدمه هنا"
   });
   if (!Array.isArray(S.famHidden)) S.famHidden = [];
-  CS = {user:null, on:false, circles:[], ready:false, docs:{}, famId:null, sync:"", ask:null, busy:"", err:"", stale:false,
-    form:{mode:"in", name:"", email:"", pass:""}, nameEdit:null, delOpen:false, delPass:"", newName:"", join:{code:"", look:null, name:""}, renaming:null, picking:false, showNew:false};
-  SY = {info:null, up:null, t:null, stop:null, remote:null, firstT:null};
-  FAM = {stopC:null, stops:{}, pend:null, flushT:null, retry:{}, againT:null};
-  try { if (window.TR_FIREBASE && window.TRCloudCreate) cloud = window.TRCloudCreate({firebase:window.TR_FIREBASE, emulator:window.TR_EMULATOR || null}); } catch(e){ cloud = null; }
+  CS = {user:null, on:false, leaving:false, fresh:false, after:"", circles:[], ready:false, docs:{}, famId:null, sync:"", ask:null, busy:"", err:"", stale:false, mailAt:0, freshAt:0,
+    form:blankForm("in"), nameEdit:null, delOpen:false, delPass:"", newName:"", join:blankJoin(), renaming:null, picking:false, showNew:false, allMembers:false};
+  FAM = {stopC:null, stops:{}, seen:{}, fails:{}, timers:{}, pend:null, out:new Set(), last:{}};
+  try { if (window.TR_FIREBASE && window.TRCloud) cloud = TRCloud.createCloud({firebase:window.TR_FIREBASE, emulator:window.TR_EMULATOR || null}); } catch(e){ cloud = null; }
+  if (cloud) SYNC = TRCloud.createSync({cloud, online, list:ownList(),
+    store:{load:() => lsGet("tr_sync"), save:r => lsSet("tr_sync", r)},
+    time:{now:() => Date.now(), set:(fn, ms) => setTimeout(fn, ms), clear:h => clearTimeout(h)},
+    on:{status:s => { CS.sync = s; famReconcile(); cloudRender(["account","settings"]); }, ask:q => { CS.ask = q; cloudRender(); }, gone:cloudGone}});
 }
+function blankForm(mode){ return {mode, name:"", email:"", pass:""}; }
+function blankJoin(){ return {code:"", look:null, name:"", link:false, show:false}; }      // show: the code in the link did not work, so its field appears
 const IC_USER = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4.2-6.5 8-6.5s7 2.3 8 6.5"/></svg>';
 function lsGet(k){ try { return JSON.parse(localStorage.getItem(k) || "null"); } catch(e){ return null; } }
 function lsSet(k, v){ try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
 function online(){ return navigator.onLine !== false; }
-function withTimeout(p, ms){ return Promise.race([p, new Promise((_, no) => setTimeout(() => { const e = new Error("timeout"); e.code = "tr/timeout"; no(e); }, ms))]); }
-const DEV_ID = (() => { let d = null; try { d = localStorage.getItem("tr_dev"); if (!d){ d = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); localStorage.setItem("tr_dev", d); } } catch(e){} return d || "dev"; })();
-function confirmTap(key, msg, fn){ if (armKey === key){ clearTimeout(armT); armKey = null; fn(); return; } armKey = key; clearTimeout(armT); armT = setTimeout(() => { armKey = null; }, 3600); toast(msg); }
-/* re-draw a screen that shows account or family data, but never under someone's typing */
-function cloudRender(){
-  if (!CS || !["account","fam","fam-join","settings","loved","person","add"].includes(S.screen)) return;
-  const ae = document.activeElement; if (ae && app.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)){ CS.stale = true; return; }
+function hasAccount(){ return !!(CS && CS.user && !CS.user.guest); }
+function typing(){ const ae = document.activeElement; return !!(ae && app.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)); }
+function confirmTap(key, msg, fn){ if (armKey === key){ clearTimeout(armT); armKey = null; fn(); return; } armKey = key; clearTimeout(armT); armT = setTimeout(() => { armKey = null; }, 5000); toast(msg); }
+/* draws a screen again that shows account or family data, but never under someone who is typing */
+function cloudRender(only){
+  if (!CS || !(only || ["account","fam","fam-join","settings","loved","person","add"]).includes(S.screen)) return;
+  if (typing()){ CS.stale = true; return; }
   CS.stale = false; render(false);
 }
+/* a message that comes by itself: someone who is typing keeps their text */
+function say(msg){
+  if (!typing()) return toast(msg);
+  screenEl.querySelectorAll(".toast").forEach(x => x.remove());
+  const el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); el.textContent = msg; screenEl.appendChild(el); setTimeout(() => el.remove(), 3600);
+}
 function errKey(e){
-  const c = (e && e.code) || "";
   return ({"auth/invalid-email":"erEmail","auth/missing-email":"erEmail","auth/weak-password":"erPass","auth/missing-password":"erPass","auth/password-does-not-meet-requirements":"erPass",
-    "auth/email-already-in-use":"erInUse","auth/invalid-credential":"erWrong","auth/wrong-password":"erWrong","auth/user-not-found":"erWrong","auth/invalid-login-credentials":"erWrong",
-    "auth/user-mismatch":"erWrong","auth/too-many-requests":"erMany","auth/network-request-failed":"erNet","unavailable":"erNet","tr/timeout":"erNet",
-    "tr/bad-code":"jnBad","tr/expired":"jnExpired","permission-denied":"jnBad"})[c] || "erOther";
+    "auth/email-already-in-use":"erInUse","auth/credential-already-in-use":"erInUse","auth/invalid-credential":"erWrong","auth/wrong-password":"erWrong","auth/user-not-found":"erWrong","auth/invalid-login-credentials":"erWrong",
+    "auth/user-mismatch":"erWrong","auth/too-many-requests":"erMany","auth/network-request-failed":"erNet","unavailable":"erNet","deadline-exceeded":"erNet",
+    "auth/operation-not-allowed":"erNotSet","auth/admin-restricted-operation":"erNotSet","resource-exhausted":"erBusy","auth/quota-exceeded":"erBusy",
+    "tr/bad-code":"jnBad","tr/expired":"jnExpired","tr/too-many-tries":"erTries","tr/full-or-old":"erFull","tr/too-many-families":"erFams","tr/people-full":"erPeople","tr/gone":"erGone"})[(e && e.code) || ""] || "erOther";
 }
-function cErr(k){ CS.busy = ""; CS.err = t(k); render(false); }
+function cErr(k){ CS.busy = ""; CS.err = t(k); if (/^(jnBad|jnExpired|erFull)$/.test(k)) CS.join.show = true; render(false); }
+/* One online action at a time: its button waits. On a slow connection it says so and finishes by itself, so nothing is done twice. */
+async function cloudRun(kind, fn, done, inline){
+  if (CS.busy) return toast(t("acWait"));
+  const bad = k => { CS.busy = ""; if (inline) cErr(k); else { cloudRender(); say(t(k)); } };
+  if (!online()) return bad("fmOnline");
+  const me = CS.user && CS.user.uid; CS.busy = kind; CS.err = ""; render(false);
+  const slow = setTimeout(() => { if (CS.busy === kind) say(t("fmSlow")); }, 15000), mine = () => !me || CS.leaving || (CS.user && CS.user.uid === me);
+  try { const r = await fn(); if (!mine()) return; CS.busy = ""; cloudRender(); if (done) done(r); }
+  catch(e){ if (mine()) bad(typeof inline === "function" ? inline(e) || errKey(e) : errKey(e)); }
+  finally { clearTimeout(slow); }
+}
 
-/* ------------------------------------------------------------------ your own data on all your phones
-   The phone's list is the working copy. Changes go up a few seconds later. When another phone changed the account's copy:
-   if this phone has nothing new since they last matched, it takes the account's copy; otherwise both are combined. */
-const SYNC_KEYS = ["people","publicNames","famHidden","my","myZikr","myAmeen","mySurahs","todayDone","memberDays","me","fri","friSurah","todayCfg","duaCount","ztarget","pace","ppm","cstyle","lang","night","meaning","motion","sound","readMode","hijriAdj","day","friWeek","readPos","hiddenCards","anniv","dz"];
-function payloadOf(){
-  const s = {};
-  for (const k of SYNC_KEYS) if (S[k] !== undefined) s[k] = S[k];
-  if (s.my){ s.my = Object.assign({}, s.my); delete s.my.building; delete s.my.adding; delete s.my.newCat; delete s.my.open; }
-  return JSON.stringify({v:STATE_V, s});
-}
-function hashOf(str){ let h = 0x811c9dc5; for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(36) + "." + str.length.toString(36); }
-function isUntouched(){ return !S.people.length && !S.myZikr && !S.myAmeen && !S.mySurahs && !Object.keys((S.my && S.my.counts) || {}).length && !((S.my && S.my.own) || []).length; }
-function applyRemote(s){ applySaved({v:STATE_V, s}); if (!Array.isArray(S.famHidden)) S.famHidden = []; }
-function backupLocal(str){ lsSet("tr_backup", {at:Date.now(), data:str}); }
-/* both lists, nobody lost: people and your own zikr are joined; every count keeps the higher number */
-function mergeSaved(a, b){
-  const m = JSON.parse(JSON.stringify(a || {})); b = b || {};
-  const union = (x, y) => { const out = Array.isArray(x) ? x : []; const ids = new Set(out.map(v => v && v.id)); (Array.isArray(y) ? y : []).forEach(v => { if (v && !ids.has(v.id)){ out.push(JSON.parse(JSON.stringify(v))); ids.add(v.id); } }); return out; };
-  const max = (x, y) => Math.max(+x || 0, +y || 0);
-  m.people = Array.isArray(m.people) ? m.people : [];
-  for (const p of (Array.isArray(b.people) ? b.people : [])){
-    if (!p) continue;
-    const q = m.people.find(x => x.id === p.id) || (p.fpid ? m.people.find(x => x.fpid === p.fpid) : null);
-    if (!q){ m.people.push(JSON.parse(JSON.stringify(p))); continue; }
-    q.total = max(q.total, p.total); q.duas = max(q.duas, p.duas); q.by = max(q.by, p.by);
-    if (Array.isArray(p.priv)) q.priv = union(q.priv, p.priv);
-    if (!q.fpid && p.fpid){ q.fpid = p.fpid; q.fam = p.fam; }
-  }
-  m.publicNames = union(m.publicNames, b.publicNames);
-  m.famHidden = [...new Set([].concat(m.famHidden || [], b.famHidden || []))];
-  ["myZikr","myAmeen","mySurahs","memberDays"].forEach(k => { m[k] = max(m[k], b[k]); });
-  if (m.day === b.day) m.todayDone = max(m.todayDone, b.todayDone);
-  if (b.me && b.me.start && m.me && (!m.me.start || b.me.start < m.me.start)){ m.me.start = b.me.start; m.me.since = b.me.since; }
-  if (m.my && b.my){
-    m.my.own = union(m.my.own, b.my.own); m.my.combos = union(m.my.combos, b.my.combos); m.my.cats = union(m.my.cats, b.my.cats);
-    const mc = m.my.counts = m.my.counts || {}, bc = b.my.counts || {};
-    for (const k in bc){ const q = mc[k] || (mc[k] = {d:0, t:0}); q.t = max(q.t, bc[k] && bc[k].t); if (m.day === b.day) q.d = max(q.d, bc[k] && bc[k].d); }
-    const mh = m.my.hist = m.my.hist || {}, bh = b.my.hist || {};
-    for (const k in bh) mh[k] = max(mh[k], bh[k]);
-  }
-  if (m.fri && b.fri && m.friWeek === b.friWeek) m.fri.total = max(m.fri.total, b.fri.total);
-  if (m.friSurah && b.friSurah && m.friWeek === b.friWeek) m.friSurah.done = [...new Set([].concat(m.friSurah.done || [], b.friSurah.done || []))];
-  return m;
-}
-function syncSaveInfo(){ if (SY.info) lsSet("tr_sync", SY.info); }
-function syncStart(u){
-  syncStop();
-  const info = lsGet("tr_sync") || {};
-  if (info.uid === u.uid || (!info.uid && info.lastUid === u.uid)){
-    SY.info = {uid:u.uid, rev:info.rev || 0, seen:info.seen || "", base:info.base || ""}; syncSaveInfo(); syncWatch();
-  } else syncFirst(u);
-}
-function syncStop(){ if (SY.stop) SY.stop(); SY.stop = null; clearTimeout(SY.t); clearTimeout(SY.firstT); SY.info = null; SY.up = null; SY.remote = null; }
-async function syncFirst(u){
-  CS.sync = "loading"; cloudRender();
-  let r = null;
-  try { if (!CS.fresh) r = await withTimeout(cloud.getState(), 20000); }
-  catch(e){
-    if (CS.user && CS.user.uid === u.uid){ clearTimeout(SY.firstT); SY.firstT = setTimeout(() => { if (CS.user && CS.user.uid === u.uid && !SY.info && !CS.ask) syncFirst(u); }, 8000); }
-    CS.sync = "offline"; cloudRender(); return;
-  }
-  if (!CS.user || CS.user.uid !== u.uid) return;
-  const info = {uid:u.uid, rev:0, seen:"", base:""};
-  let remote = null; try { remote = r && JSON.parse(r.data).s; } catch(e){ remote = null; }
-  if (r){ info.rev = r.rev || 0; info.seen = r.rev + ":" + r.dev; }
-  if (!remote){ SY.info = info; syncSaveInfo(); syncWatch(); return; }                 // a new account: this phone's list goes up
-  if (isUntouched()){ backupLocal(payloadOf()); applyRemote(remote); info.base = hashOf(payloadOf()); SY.info = info; syncSaveInfo(); syncWatch(); famRelinkAll(); render(false); saveNow(true); return; }
-  CS.ask = {remote, info}; CS.sync = ""; cloudRender();                                // both have a list: the person chooses
-}
-function syncChoose(how){
-  const a = CS.ask; if (!a || !CS.user) return; CS.ask = null;
-  const local = payloadOf(), info = a.info;
-  if (how === "acct"){ backupLocal(local); applyRemote(a.remote); info.base = hashOf(payloadOf()); }
-  else if (how === "both"){ backupLocal(local); applyRemote(mergeSaved(JSON.parse(local).s, a.remote)); }
-  else lsSet("tr_backup", {at:Date.now(), data:JSON.stringify({v:STATE_V, s:a.remote})});
-  SY.info = info; syncSaveInfo(); syncWatch(); famRelinkAll(); render(false); saveNow(true); toast(t("chDone"));
-}
-function syncWatch(){
-  if (SY.stop) SY.stop();
-  SY.stop = cloud.watchState((d, m) => {
-    if (!SY.info) return;
-    if (!d){ if (!m.cache) syncSoon(300); return; }
-    if (m.pending) return;                                       // this phone's write, not yet confirmed
-    SY.info.rev = Math.max(SY.info.rev || 0, d.rev || 0);
-    if (d.dev === DEV_ID){
-      if (SY.up && d.rev === SY.up.rev && !m.cache){ SY.info.base = SY.up.hash; SY.up = null; if (CS.sync !== "error") CS.sync = "saved"; }
-      syncSaveInfo(); syncSoon(); cloudRender(); return;
-    }
-    const key = d.rev + ":" + d.dev;
-    if (key === SY.info.seen){ syncSoon(); return; }
-    SY.remote = {d, key}; syncTake();
-  }, () => { CS.sync = "error"; cloudRender(); clearTimeout(SY.firstT); SY.firstT = setTimeout(() => { if (CS.user && SY.info) syncWatch(); }, 10000); });
-}
+/* ------------------------------------------------------------------ your own list: how src/sync.mjs reads and writes it on this phone */
 /* not while someone is counting, reading duas, typing or editing */
-function syncSafe(){ const ae = document.activeElement; return !(S.screen === "counter" || S.screen === "duas" || S.screen === "add" || S.sheet || S.autoTimer || (ae && app.contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))); }
-function syncTake(){
-  const r = SY.remote; if (!r || !SY.info || !syncSafe()) return;
-  SY.remote = null;
-  let remote; try { remote = JSON.parse(r.d.data).s; } catch(e){ SY.info.seen = r.key; syncSaveInfo(); return; }
-  const local = payloadOf(), changed = hashOf(local) !== SY.info.base;
-  backupLocal(local);
-  applyRemote(changed ? mergeSaved(JSON.parse(local).s, remote) : remote);
-  SY.info.seen = r.key;
-  if (!changed) SY.info.base = hashOf(payloadOf());
-  syncSaveInfo(); famRelinkAll(); render(false); saveNow(true);
-}
-function syncSoon(ms){ if (!SY || !SY.info || !CS.user) return; clearTimeout(SY.t); SY.t = setTimeout(syncUp, ms == null ? 4000 : ms); }
-function syncUp(){
-  clearTimeout(SY.t); SY.t = null;
-  if (!SY.info || !CS.user || CS.ask) return;
-  if (SY.remote){ syncTake(); if (SY.remote){ syncSoon(); return; } }
-  const p = payloadOf(), h = hashOf(p);
-  if (h === SY.info.base || (SY.up && SY.up.hash === h)){ if (!SY.up && CS.sync !== "saved"){ CS.sync = "saved"; cloudRender(); } return; }
-  if (SY.up && !SY.up.done){ syncSoon(5000); return; }          // one save at a time: the next one builds on it
-  if (p.length > 880000){ CS.sync = "error"; return; }
-  const rev = Math.max(SY.info.rev || 0, SY.up ? SY.up.rev : 0) + 1, up = SY.up = {hash:h, rev, done:false};
-  const was = CS.sync; CS.sync = "saving"; if (was !== "saving") cloudRender();
-  cloud.putState(p, rev, DEV_ID).then(() => { up.done = true; if (SY.up === up && CS.sync === "saving"){ CS.sync = "saved"; cloudRender(); } },
-    e => {
-      if (SY.up === up) SY.up = null;
-      if (e && e.code === "permission-denied"){ syncCatchUp(); return; }   // another phone saved first: combine, then save again
-      CS.sync = "error"; cloudRender(); syncSoon(30000);
-    });
-}
-/* fetch the account's copy now and fold it in before saving again */
-function syncCatchUp(){
-  if (!SY.info || !CS.user) return;
-  cloud.getState().then(d => {
-    if (!SY.info) return;
-    if (d){ SY.info.rev = Math.max(SY.info.rev || 0, d.rev || 0); const key = d.rev + ":" + d.dev; if (key !== SY.info.seen && d.dev !== DEV_ID){ SY.remote = {d, key}; syncTake(); } }
-    syncSaveInfo(); syncSoon(1000);
-  }, () => syncSoon(15000));
+function syncSafe(){ return !(S.screen === "counter" || S.screen === "duas" || S.screen === "add" || S.sheet || S.autoTimer || typing()); }
+function ownList(){
+  return {
+    read:() => TRCloud.pack(S),
+    write:(x, ids, prefs) => {
+      rollover(); TRCloud.unpack(S, x);
+      if (prefs) for (const k of TRCloud.PREFS) if (prefs[k] != null && !(k === "lang" && S.langSet)) S[k] = prefs[k];
+      const to = id => (ids && ids[id]) || id; S.personId = to(S.personId); S.stack.forEach(s => { s.personId = to(s.personId); }); if (S.duaSeq) S.duaSeq.personId = to(S.duaSeq.personId);
+      if (S.screen === "person" && !person(S.personId)){ S.screen = "loved"; S.stack = []; }          // removed on another phone
+      famReconcile(); render(false);
+    },
+    clear:() => { S = Object.assign(offlineState(), TRCloud.packPrefs(S), {screen:S.screen, stack:[{screen:"home"}], langSet:S.langSet, sy:S.sy, famHidden:[], days:{}, weeks:{}}); render(false); },
+    prefs:() => TRCloud.packPrefs(S),
+    linked:() => new Set(S.people.filter(p => p.fam).map(p => p.id)),
+    busy:() => !syncSafe(),
+    counting:() => S.screen === "counter" || S.screen === "duas",
+    persist:k => { S.sy = k; saveNow(true, true); },
+    seq:() => S.sy || 0,
+    backup:x => lsSet("tr_backup", {at:Date.now(), list:x})
+  };
 }
 
 /* ------------------------------------------------------------------ families */
-function famCircle(cid){ return (CS && CS.circles || []).find(c => c.id === cid) || null; }
+function famCircle(cid){ return ((CS && CS.circles) || []).find(c => c.id === cid) || null; }
 function famName(cid){ const c = famCircle(cid); return c ? c.name : ""; }
-function famDoc(cid, pid){ return ((CS && CS.docs[cid]) || []).find(d => d.id === pid) || null; }
-function memberName(c, uid){ return (c && c.members && c.members[uid] && c.members[uid].name) || "…"; }
+function famDoc(cid, key){ return ((CS && CS.docs[cid]) || []).find(d => d.id === key) || null; }
+function memberName(c, uid){ const m = c && c.members && c.members[uid]; return (m && m.name) || ""; }          // empty: they left the family
 function famCanEdit(p){ const c = famCircle(p.fam), d = famDoc(p.fam, p.fpid); return !!(CS && CS.user && c && (c.owner === CS.user.uid || (d && d.addedBy === CS.user.uid))); }
 function famLocked(p){ return !!(CLOUD && CS && p && p.fam && !famCanEdit(p)); }
+/* tries again later, a little longer each time */
+function famFailed(k, again){
+  const i = FAM.fails[k] = (FAM.fails[k] || 0) + 1; clearTimeout(FAM.timers[k]);
+  FAM.timers[k] = setTimeout(again, [1500, 4000, 1e4, 3e4, 12e4, 6e5, 18e5][Math.min(i, 7) - 1]);
+  if (i === 3) cloud.accountLives().then(alive => { if (alive === false && CS.user) cloudGone(); }, () => {});
+}
 function famStart(){
-  famStop();
+  famStop(); if (!CS.user) return;
   FAM.stopC = cloud.watchCircles((list, m) => {
+    FAM.fails.c = 0; const ids = new Set(list.map(c => c.id)), gone = !m.cache && CS.busy !== "leave" && CS.circles.find(c => !ids.has(c.id));
     CS.circles = list; if (!m.cache) CS.ready = true;
-    const ids = new Set(list.map(c => c.id));
-    for (const cid of Object.keys(FAM.stops)) if (!ids.has(cid)){ FAM.stops[cid](); delete FAM.stops[cid]; delete CS.docs[cid]; if (!m.cache) famUnlink(cid); }
+    for (const cid of Object.keys(FAM.stops)) if (!ids.has(cid)){ FAM.stops[cid](); delete FAM.stops[cid]; delete CS.docs[cid]; delete FAM.seen[cid]; }
     for (const c of list) if (!FAM.stops[c.id]) famWatchPeople(c.id);
-    if (!CS.famId || !ids.has(CS.famId)) CS.famId = list.length ? list[0].id : null;
-    famFlush(); cloudRender();
-  }, () => { clearTimeout(FAM.againT); FAM.againT = setTimeout(() => { if (CS.user) famStart(); }, 10000); });
+    if (!ids.has(CS.famId)) CS.famId = list.length ? list[0].id : null;
+    famReconcile(); famFlush(); cloudRender(); if (gone) say(t("fmNoLonger", {fam:gone.name}));
+  }, () => { FAM.stopC = null; famFailed("c", famStart); });
 }
-/* a family made a moment ago may not be on the server yet: try again a little later */
+/* a family made a moment ago may not be on the server yet: then it is tried again a little later */
 function famWatchPeople(cid){
-  FAM.stops[cid] = cloud.watchPeople(cid, (docs, pm) => { FAM.retry[cid] = 0; CS.docs[cid] = docs; famReconcile(cid, pm.cache); }, () => {
-    delete FAM.stops[cid];
-    const k = FAM.retry[cid] = (FAM.retry[cid] || 0) + 1; if (k > 10) return;
-    setTimeout(() => { if (CS.user && famCircle(cid) && !FAM.stops[cid]) famWatchPeople(cid); }, Math.min(60000, 1200 * k));
-  });
+  FAM.stops[cid] = cloud.watchPeople(cid, (docs, m) => { FAM.fails[cid] = 0; CS.docs[cid] = docs; if (!m.cache) FAM.seen[cid] = true; famReconcile(); famFlush(); cloudRender(); },
+    () => { delete FAM.stops[cid]; famFailed(cid, () => { if (CS.user && famCircle(cid) && !FAM.stops[cid]) famWatchPeople(cid); }); });
 }
-function famStop(){ clearTimeout(FAM.againT); if (FAM.stopC) FAM.stopC(); FAM.stopC = null; for (const k in FAM.stops) FAM.stops[k](); FAM.stops = {}; CS.docs = {}; CS.circles = []; CS.ready = false; }
-function famUnlink(cid){ let ch = false; S.people.forEach(p => { if (p.fam && (!cid || p.fam === cid)){ p.fam = null; ch = true; } }); if (ch){ saveState(); cloudRender(); } }
-function famRelinkAll(){ for (const cid in CS.docs) famReconcile(cid, true); }
-const normName = s => String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
-function samePerson(x, d){ return normName(x.en) === normName(d.en) && (x.g || "m") === (d.g || "m") && (!x.death || !d.death || (x.death.y === d.death.y && (x.death.cal || "g") === (d.death.cal || "g"))); }
-/* the family's loved ones appear in your own list; the name and dates follow the family, the relation and your counts stay yours */
-function famReconcile(cid, fromCache){
-  const docs = CS.docs[cid] || [], hidden = new Set(S.famHidden || []), ids = new Set(docs.map(d => d.id)); let ch = false;
-  for (const d of docs){
-    let p = S.people.find(x => x.fpid === d.id);
-    if (!p && hidden.has(d.id)) continue;
+function famStop(){
+  for (const k in FAM.timers) clearTimeout(FAM.timers[k]);
+  if (FAM.stopC) FAM.stopC(); for (const k in FAM.stops) FAM.stops[k]();
+  FAM.stopC = null; FAM.stops = {}; FAM.seen = {}; FAM.timers = {}; CS.docs = {}; CS.circles = []; CS.ready = false;
+}
+/* The family's loved ones appear in your own list. The name and dates follow the family; who they are to you and your own counts stay yours.
+   Every phone works this out by itself in the same way, so none of it is a change to save. */
+function famReconcile(){
+  if (!CS || !CS.user || !(CS.user.guest || (SYNC && SYNC.record()))) return;                 // first your own list
+  const hidden = new Set(S.famHidden), at = new Map(), sure = CS.ready && CS.circles.every(c => FAM.seen[c.id]); let ch = false;
+  for (const c of CS.circles) for (const d of CS.docs[c.id] || []) if (!at.has(d.id)) at.set(d.id, {cid:c.id, d});
+  const put = (p, k, v) => { if (JSON.stringify(p[k]) !== JSON.stringify(v)){ p[k] = v; ch = true; } };
+  for (const [key, {cid, d}] of at){
+    let p = S.people.find(x => x.fpid === key);
     if (!p){
-      p = S.people.find(x => !x.fam && !x.fpid && samePerson(x, d));
-      if (p) p.fpid = d.id;
-      else { p = {id:"f" + d.id, en:d.en, ar:d.ar || d.en, rel:d.rel || "other", g:d.g || "m", death:d.death || null, burial:d.burial || "", total:0, by:0, duas:0, rem:{}, fpid:d.id}; S.people.push(p); }
-      ch = true;
+      if (hidden.has(key)) continue;
+      // you may have this person already; one that was shared before but is no longer can be shared again
+      p = S.people.find(x => (!x.fpid || (sure && !at.has(x.fpid))) && isFamily(x) && TRCloud.samePerson(x, d, true));
+      if (!p){ p = {id:"f" + key, en:d.en, ar:d.ar || d.en, rel:"family", g:d.g || "m", death:null, burial:"", total:0, by:0, duas:0, rem:{}}; S.people.push(p); }
+      p.fpid = key; ch = true;
     }
-    if (p.fam !== cid){ p.fam = cid; ch = true; }
-    const want = {en:d.en, ar:d.ar || d.en, g:d.g || "m", burial:d.burial || ""};
-    for (const k in want) if (p[k] !== want[k]){ p[k] = want[k]; ch = true; }
-    if (JSON.stringify(p.death || null) !== JSON.stringify(d.death || null)){ p.death = d.death || null; ch = true; }
+    put(p, "fam", cid); put(p, "en", d.en); put(p, "ar", d.ar || d.en); put(p, "g", d.g || "m"); put(p, "burial", d.burial || ""); put(p, "death", d.death || null);
   }
-  if (!fromCache) S.people.forEach(p => { if (p.fam === cid && !ids.has(p.fpid)){ p.fam = null; ch = true; } });
-  const seen = {};                                          // one entry for each shared person
-  S.people = S.people.filter(p => { if (!p.fpid) return true; const q = seen[p.fpid]; if (!q){ seen[p.fpid] = p; return true; }
-    q.total = Math.max(q.total || 0, p.total || 0); q.duas = Math.max(q.duas || 0, p.duas || 0); if (Array.isArray(p.priv)) q.priv = (q.priv || []).concat(p.priv.filter(v => !(q.priv || []).some(w => w.id === v.id))); ch = true; return false; });
-  if (ch) saveState();
-  cloudRender();
+  for (const p of S.people) if (p.fam && !at.has(p.fpid) && CS.ready && (!famCircle(p.fam) || FAM.seen[p.fam])) put(p, "fam", null);
+  if (!ch) return; saveState(); if (S.screen === "home") render(false); else cloudRender();
 }
-/* counting for a shared loved one adds to the family's total too; sent when you stop, or after a quiet moment */
+
+/* ---- what you read for a shared loved one goes to the family's total as well
+   It is written down on the phone first (n, d), then sent as one part (s) with its own mark. A part that is sent twice, because the answer got lost
+   or the app was closed, is refused the second time. So nothing is lost and nothing counts twice. */
 function famPend(){ if (!FAM.pend) FAM.pend = lsGet("tr_fampend") || {}; return FAM.pend; }
 function famCredit(p, dn, dd){
   if (!CLOUD || !CS || !CS.user || !p || !p.fam || !p.fpid) return;
   const P = famPend(), k = CS.user.uid + "/" + p.fam + "/" + p.fpid, e = P[k] || (P[k] = {n:0, d:0});
-  e.n = Math.max(0, e.n + dn); e.d = Math.max(0, e.d + dd); if (!e.n && !e.d) delete P[k];
-  lsSet("tr_fampend", P); clearTimeout(FAM.flushT); FAM.flushT = setTimeout(famFlush, 20000);
+  e.n += dn; e.d += dd; if (!e.n && !e.d && !e.s) delete P[k];
+  lsSet("tr_fampend", P); famSoon(30000);
 }
+function famSoon(ms){ clearTimeout(FAM.flushT); FAM.flushT = setTimeout(famFlush, ms); }
+/* the more a phone has sent today, the longer it waits between two parts */
+function famGap(){ const x = lsGet("tr_famday"), k = x && x.day === S.day ? x.n : 0; return k < 60 ? 1e4 : k < 200 ? 6e4 : 6e5; }
 function famFlush(){
-  clearTimeout(FAM.flushT); FAM.flushT = null;
-  if (!cloud || !CS || !CS.user || !online()) return;
-  const P = famPend(); let any = false;
+  clearTimeout(FAM.flushT); FAM.flushT = null; if (!cloud || !CS || !CS.user) return;
+  const P = famPend(), now = Date.now(), gap = famGap(); let next = 0;
   for (const k of Object.keys(P)){
-    const [uid, cid, pid] = k.split("/"); if (uid !== CS.user.uid || !famCircle(cid)) continue;
-    const e = P[k]; delete P[k]; any = true;
-    for (let a = e.n, b = e.d; a > 0 || b > 0; a -= 100000, b -= 1000) cloud.addReading(cid, pid, Math.min(Math.max(a, 0), 100000), Math.min(Math.max(b, 0), 1000)).catch(() => {});
+    const [uid, cid, key] = k.split("/"), e = P[k]; if (uid !== CS.user.uid || FAM.out.has(k)) continue;
+    if (!famDoc(cid, key)){ if (CS.ready && (!famCircle(cid) || FAM.seen[cid])) delete P[k]; continue; }      // no longer shared
+    if (!e.s){
+      const n = Math.min(Math.max(e.n, 0), 1e5), d = Math.min(Math.max(e.d, 0), 1000); if (!n && !d) continue;
+      const left = (FAM.last[k] || 0) + gap - now; if (left > 0){ next = Math.max(next, left); continue; }
+      e.n -= n; e.d -= d; e.s = {n, d, m:TRCloud.newMark()};
+    }
+    FAM.last[k] = now; FAM.out.add(k); const x = lsGet("tr_famday") || {}; lsSet("tr_famday", {day:S.day, n:(x.day === S.day ? x.n : 0) + 1});
+    cloud.addReading(cid, key, e.s.n, e.s.d, e.s.m).then(() => famSent(k, true), er => famSent(k, /permission-denied|not-found|not-shared/.test(er && er.code)));
   }
-  if (any) lsSet("tr_fampend", P);
+  lsSet("tr_fampend", P); if (next) famSoon(next);
 }
+function famSent(k, over){ FAM.out.delete(k); const P = famPend(), e = P[k]; if (!e) return; if (over){ delete e.s; if (!e.n && !e.d) delete P[k]; lsSet("tr_fampend", P); } if (P[k]) famSoon(over ? 1000 : 60000); }
+
 function famShare(pid, cid){
-  const p = person(pid); cid = cid || CS.famId; if (!p || !cid || p.fam || !cloud) return;
-  let r; try { r = cloud.sharePerson(cid, p); } catch(e){ return toast(t("erOther")); }
-  p.fam = cid; p.fpid = r.id; S.famHidden = (S.famHidden || []).filter(x => x !== r.id);
-  r.done.catch(() => { if (p.fpid === r.id){ p.fam = null; p.fpid = null; saveState(); cloudRender(); toast(t("erOther")); } });
+  const p = person(pid); if (!p || !cid || p.fam || !cloud) return;
+  if ((CS.docs[cid] || []).length >= TRCloud.LIMITS.people) return toast(t("erPeople"));
+  const r = cloud.sharePerson(cid, p); p.fam = cid; p.fpid = r.id; S.famHidden = S.famHidden.filter(x => x !== r.id);
+  r.done.catch(e => { const q = S.people.find(x => x.fpid === r.id); if (!q) return; q.fam = null; delete q.fpid; saveState(); cloudRender(); say(t(errKey(e))); });
   CS.picking = false; saveState(); render(false); toast(t("fmShared", {name:pname(p), fam:famName(cid)}));
 }
-function famPushEdit(p){ if (CLOUD && cloud && p && p.fam && p.fpid) cloud.editPerson(p.fam, Object.assign({}, p, {id:p.fpid})).catch(() => {}); }
-function fmtCode(c){ c = String(c || ""); return c.length === 8 ? c.slice(0, 4) + " " + c.slice(4) : "…"; }
-async function famCreate(){
-  const nm = (CS.newName || "").trim(); if (!nm) return cErr("fmNameFirst"); if (!online()) return cErr("fmOnline");
-  CS.busy = "fam"; CS.err = ""; render(false);
-  try { const r = await withTimeout(cloud.createCircle(nm, (CS.user && CS.user.name) || ""), 20000); CS.famId = r.id; CS.newName = ""; CS.showNew = false; CS.busy = ""; render(false); toast(t("fmCreated")); }
-  catch(e){ cErr(errKey(e) === "jnBad" ? "erOther" : errKey(e)); }
+async function famPushEdit(p){ if (!CLOUD || !cloud || !p || !p.fam || !p.fpid) return; try { await cloud.editPerson(p.fam, p.fpid, p); } catch(e){ say(t(errKey(e))); } }
+/* with an ordinary space, Arabic text shows the two halves the other way round: 5678 1234 */
+function fmtCode(c){ c = String(c || ""); return c.length === 8 ? c.slice(0, 4) + "\u00a0" + c.slice(4) : "…"; }
+function shareInvite(c){ shareText(t(WEB_URL ? "fmInviteLink" : "fmInviteMsg", {fam:c.name, code:fmtCode(c.code), link:WEB_URL + "#join=" + c.code + (S.lang === "ar" ? "&l=ar" : "")})); }
+function famCreate(){
+  const nm = CS.newName.trim(); if (!nm) return cErr("fmNameFirst");
+  cloudRun("fam", () => cloud.createCircle(nm, CS.user.name), r => { CS.famId = r.id; CS.newName = ""; CS.showNew = false; render(false); toast(t("fmCreated")); }, true);
 }
-async function famLookup(){
-  const J = CS.join; if (J.code.length !== 8 || CS.busy) return; if (!online()) return cErr("fmOnline");
-  CS.busy = "look"; CS.err = ""; render(false);
-  try { J.look = await withTimeout(cloud.lookupCode(J.code), 15000); if (!J.name) J.name = (CS.user && CS.user.name) || ""; CS.busy = ""; render(false); }
-  catch(e){ J.look = null; cErr(errKey(e)); }
+/* the 8 digits, also out of a whole message, a link, or Arabic digits */
+function codeIn(text){ const s = String(text || "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d)), m = /(?:^|\D)(\d{4})[ \u00a0-]?(\d{4})(?!\d)/.exec(s); return m ? m[1] + m[2] : s.replace(/\D/g, "").slice(0, 8); }
+function famLookup(){
+  const J = CS.join; if (J.code.length !== 8 || CS.busy) return;
+  cloudRun("look", () => cloud.lookupCode(J.code), L => { if (CS.join !== J || J.code !== L.code) return; J.look = L; if (!J.name) J.name = CS.user.name; render(false); }, true);
 }
-async function famJoin(){
-  const J = CS.join; if (!J.look || CS.busy) return;
-  const nm = (J.name || "").trim() || (CS.user && CS.user.name) || ""; if (!nm) return cErr("erName"); if (!online()) return cErr("fmOnline");
-  const done = cid => { CS.famId = cid; CS.busy = ""; CS.err = ""; CS.join = {code:"", look:null, name:""}; S.stack = []; S.screen = "fam"; S.navDir = "back"; render(true); };
-  if (famCircle(J.look.cid)){ const f = J.look.name; done(J.look.cid); return toast(t("jnAlready", {fam:f})); }
-  CS.busy = "join"; CS.err = ""; render(false);
-  try { const f = J.look.name, cid = await withTimeout(cloud.joinCircle(J.look.code, nm), 20000); done(cid); toast(t("jnDone", {fam:f})); }
-  catch(e){ cErr(errKey(e)); }
+function famJoined(L, msg){ CS.famId = L.cid; CS.err = ""; CS.join = blankJoin(); CS.after = ""; S.stack = []; S.screen = "fam"; S.navDir = "back"; webJoined(L.code); render(true); toast(t(msg, {fam:L.name})); }
+function famJoin(){
+  const J = CS.join, L = J.look, nm = J.name.trim(); if (!L) return; if (!nm) return cErr("erName");
+  if (famCircle(L.cid)) return famJoined(L, "jnAlready");
+  if (CS.circles.length >= MAX_FAMILIES) return cErr("erJoined");
+  cloudRun("join", () => cloud.joinCircle(L.code, nm), () => famJoined(L, "jnDone"), true);
 }
-async function famRun(kind, fn, okMsg){
-  if (!online()) return toast(t("fmOnline"));
-  CS.busy = kind; render(false);
-  try { const r = await withTimeout(fn(), 20000); CS.busy = ""; render(false); if (okMsg) toast(typeof okMsg === "function" ? okMsg(r) : okMsg); }
-  catch(e){ CS.busy = ""; render(false); toast(t(errKey(e) === "jnBad" ? "erOther" : errKey(e))); }
+/* with only a name: the guest account is made at the last moment, when Join is pressed */
+function famGuestJoin(){
+  const J = CS.join, nm = J.name.trim(); if (J.code.length !== 8) return cErr("jnNeedCode"); if (!nm) return cErr("erName");
+  cloudRun("join", async () => { if (!cloud.user()) await cloud.guestIn(nm); CS.user = cloud.user(); const L = await cloud.lookupCode(J.code); await cloud.joinCircle(L.code, nm); return L; },
+    L => famJoined(L, "jnDone"), e => errKey(e) === "erNotSet" ? "jnNoGuest" : "");
+}
+/* an invite link was opened: …#join=12345678. A Home Screen icon can start with the same address again: a code that was used is not asked twice. */
+function openInvite(url, start){
+  const m = /[#?&]join=(\d{8})(?!\d)/.exec(String(url || "")); if (!m || !cloud || (start && lsGet("tr_joined") === m[1])) return false;
+  if (!S.people.length && !S.langSet && /[&?]l=ar\b/.test(url)) S.lang = "ar";
+  stopAuto(); CS.join = Object.assign(blankJoin(), {code:m[1], name:(CS.user && CS.user.name) || "", link:true}); CS.err = "";
+  S.sheet = null; S.stack = [{screen:"home"}]; S.screen = "fam-join"; S.navDir = "up"; if (CS.user) setTimeout(famLookup, 0);
+  return true;
 }
 
 /* ------------------------------------------------------------------ account */
-async function acSubmit(){
+const isEmail = x => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x);
+function acSubmit(){
   if (!cloud) return cErr("erNotSet");
   const f = CS.form, email = f.email.trim(), up = f.mode === "up";
-  if (up && !f.name.trim()) return cErr("erName");
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return cErr("erEmail");
-  if (f.pass.length < 6) return cErr(up ? "erPass" : "erWrong");
-  if (!online()) return cErr("erNet");
-  CS.busy = "ac"; CS.err = ""; render(false);
-  try {
-    if (up){ CS.fresh = true; try { await withTimeout(cloud.signUp(email, f.pass, f.name.trim()), 30000); } finally { CS.fresh = false; } }
-    else await withTimeout(cloud.signIn(email, f.pass), 30000);
-    CS.user = cloud.user(); CS.form = {mode:"in", name:"", email:"", pass:""}; CS.busy = ""; CS.err = ""; render(false); toast(t("acSignedIn"));
-  } catch(e){ cErr(errKey(e)); }
+  if (up && !f.name.trim()) return cErr("erName"); if (!isEmail(email)) return cErr("erEmail"); if (up ? f.pass.length < 8 : !f.pass) return cErr(up ? "erPass" : "erWrong");
+  cloudRun("ac", async () => { CS.fresh = up; try { return up ? await cloud.signUp(email, f.pass, f.name) : await cloud.signIn(email, f.pass); } finally { CS.fresh = false; } }, () => {
+    CS.user = cloud.user(); CS.form = blankForm("in");
+    if (CS.after === "join"){ CS.after = ""; S.stack = [{screen:"home"}]; S.screen = "fam-join"; S.navDir = "fwd"; render(true); setTimeout(famLookup, 0); } else render(true);
+    toast(t("acSignedIn"));
+  }, true);
 }
-async function acForgot(){
-  const email = CS.form.email.trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return cErr("acEmailFirst"); if (!online()) return cErr("erNet");
-  CS.busy = "ac"; CS.err = ""; render(false);
-  try { await withTimeout(cloud.resetPassword(email), 20000); } catch(e){ const k = errKey(e); if (k !== "erWrong") return cErr(k); }
-  CS.busy = ""; render(false); toast(t("acResetSent", {email}));
+function acForgot(){
+  const email = CS.form.email.trim(); if (!isEmail(email)) return cErr("acEmailFirst");
+  const sent = () => toast(t("acResetSent", {email}));                                  // the same answer whether there is an account or not
+  cloudRun("ac", () => cloud.resetPassword(email).catch(e => { if (errKey(e) !== "erWrong") throw e; }), sent, true);
+}
+function acAddEmail(){
+  const f = CS.form, email = f.email.trim(); if (!isEmail(email)) return cErr("erEmail"); if (f.pass.length < 8) return cErr("erPass");
+  cloudRun("ac", () => cloud.addEmail(email, f.pass), () => { CS.user = cloud.user(); CS.form = blankForm("in"); SYNC.start(CS.user.uid, {fresh:true}); render(true); toast(t("gaDone")); }, e => errKey(e) === "erInUse" ? "gaInUse" : "");
+}
+function acMailAgain(){
+  if (Date.now() - CS.mailAt < 60000) return toast(t("acMailSent"));
+  cloudRun("mail", () => cloud.confirmAgain(), () => { CS.mailAt = Date.now(); toast(t("acMailSent")); });
+}
+/* has the email been confirmed in the meantime? */
+function acLook(){
+  const u = CS.user; if (!u || u.guest || u.verified || !online() || Date.now() - CS.freshAt < 30000) return; CS.freshAt = Date.now();
+  cloud.accountLives().then(() => { const v = cloud.user(); if (v && CS.user && v.verified){ CS.user = v; cloudRender(["account"]); } }, () => {});
 }
 function cloudSignedOut(){
-  syncStop(); famStop(); famUnlink(null);
-  const info = lsGet("tr_sync"); if (info && info.uid){ lsSet("tr_sync", {lastUid:info.uid, rev:info.rev, seen:info.seen, base:info.base}); }
-  CS.ask = null; CS.sync = ""; CS.famId = null; CS.delOpen = false; CS.delPass = ""; CS.nameEdit = null;
+  if (SYNC) SYNC.stop(); famStop(); FAM.fails = {}; FAM.out = new Set();
+  S.people.forEach(p => { p.fam = null; }); saveState();
+  Object.assign(CS, {user:null, ask:null, sync:"", busy:"", err:"", famId:null, delOpen:false, delPass:"", nameEdit:null, renaming:null, picking:false, showNew:false, newName:"", form:blankForm("in")});
+}
+/* signed out from outside: Firebase does this when the password was changed or the account was deleted on another phone, and does not say which */
+function cloudLost(){ cloudSignedOut(); lsSet("tr_out", 1); cloudRender(); say(t("acOutOther")); }
+async function cloudGone(){
+  if (CS.leaving) return; CS.leaving = true; SYNC.forget(); try { await cloud.signOut(); } catch(e){}
+  CS.leaving = false; cloudLost();
 }
 async function acSignOut(){
-  famFlush(); syncUp();
-  CS.busy = "out"; render(false);
-  try { await cloud.signOut(); } catch(e){}
-  CS.busy = ""; CS.user = null; cloudSignedOut(); render(false); toast(t("acOutDone"));
+  const u = CS.user; if (!u || CS.leaving) return;
+  if (u.guest){ CS.leaving = true; await cloudRun("out", () => cloud.deleteAccount(), () => { cloudSignedOut(); render(true); toast(t("acOutDone")); }); CS.leaving = false; return; }
+  CS.busy = "out"; CS.leaving = true; render(false); famFlush();
+  const all = await SYNC.finish(online() ? 6000 : 0); try { await cloud.signOut(); } catch(e){}
+  cloudSignedOut(); CS.leaving = false; render(true); toast(t(all ? "acOutDone" : "acOutLeft"));
 }
 async function acDelete(){
-  if (!CS.delPass) return cErr("acDelPass"); if (!online()) return cErr("erNet");
-  const u = CS.user; CS.busy = "del"; CS.err = ""; render(false);
-  syncStop(); famStop();
-  try { await withTimeout(cloud.deleteAccount(CS.delPass), 30000); }
-  catch(e){ CS.busy = ""; if (cloud.user()){ syncStart(cloud.user()); famStart(); } return cErr(errKey(e)); }
-  lsSet("tr_sync", null); const P = famPend(); Object.keys(P).forEach(k => { if (k.startsWith(u.uid + "/")) delete P[k]; }); lsSet("tr_fampend", P);
-  CS.user = null; cloudSignedOut(); lsSet("tr_sync", null); CS.busy = ""; S.stack = [{screen:"home"}]; S.screen = "settings"; S.navDir = "back"; render(true); toast(t("acDelDone"));
+  if (!CS.delPass) return cErr("acDelPass"); if (CS.leaving) return;
+  const u = CS.user, pass = CS.delPass; CS.leaving = true;
+  await cloudRun("del", async () => { SYNC.stop(); famStop(); await cloud.deleteAccount(pass); }, () => {
+    SYNC.forget(); const P = famPend(); Object.keys(P).forEach(k => { if (k.startsWith(u.uid + "/")) delete P[k]; }); lsSet("tr_fampend", P);
+    cloudSignedOut(); S.stack = [{screen:"home"}]; S.screen = "settings"; S.navDir = "back"; render(true); toast(t("acDelDone"));
+  }, true);
+  CS.leaving = false; const now = cloud.user(); if (now && CS.user && !SYNC.record() && !CS.ask){ SYNC.start(now.uid); famStart(); }          // it did not work: go on as before
 }
+
+/* ------------------------------------------------------------------ start, background, connection */
 function cloudBoot(){
-  if (!CLOUD || !cloud) { if (CS) CS.on = true; return; }
+  if (!CLOUD) return; if (!cloud){ CS.on = true; return; }
+  openInvite(location.hash, true);
+  cloud.setLanguage(S.lang);
   cloud.onUser(u => {
     const was = CS.user; CS.user = u; CS.on = true;
-    if (u && (!was || was.uid !== u.uid)){ syncStart(u); famStart(); }
-    if (!u && was) cloudSignedOut();
+    if (u && (!was || was.uid !== u.uid)){ if (!u.guest) SYNC.start(u.uid, {fresh:CS.fresh}); famStart(); if (S.screen === "fam-join" && !CS.busy) setTimeout(famLookup, 0); }
+    if (u) lsSet("tr_out", null); else if (was && !CS.leaving) cloudLost();
     cloudRender();
   });
-  window.addEventListener("online", () => { if (CS.user){ if (!SY.info && !CS.ask) syncFirst(CS.user); else syncSoon(500); famFlush(); } cloudRender(); });
-  window.addEventListener("offline", cloudRender);
+  window.addEventListener("online", () => { cloudWake(); cloudRender(); }); window.addEventListener("offline", () => { cloudWake(); cloudRender(); });
+  window.addEventListener("hashchange", () => { if (openInvite(location.hash)) render(true); });
   app.addEventListener("input", e => {
     const b = e.target.dataset && e.target.dataset.cbind; if (!b) return;
-    const [o, k] = b.split(".");
-    if (b === "join.code"){ const v = e.target.value.replace(/\D/g, "").slice(0, 8); CS.join.code = v; if (CS.join.look && v !== CS.join.look.code){ CS.join.look = null; CS.err = ""; } if (v.length === 8) famLookup(); return; }
-    if (k) CS[o][k] = e.target.value; else CS[o] = e.target.value;
+    if (b === "join.code"){
+      const J = CS.join, v = codeIn(e.target.value), was = J.code; J.code = v; if (e.target.value.length > 12) e.target.value = fmtCode(v);
+      if (J.look && v !== J.look.code) J.look = null; if (v.length === 8 && v !== was && CS.user) famLookup(); return;
+    }
+    const [o, k] = b.split("."); if (k) CS[o][k] = e.target.value; else CS[o] = e.target.value;
   });
   app.addEventListener("keydown", e => { if (e.key !== "Enter") return; const a = e.target.dataset && e.target.dataset.enter; if (a && A[a]){ e.preventDefault(); e.target.blur(); A[a](); } });
-  app.addEventListener("focusout", () => setTimeout(() => { if (CS.stale) cloudRender(); if (SY.remote) syncTake(); }, 50));
+  app.addEventListener("focusout", () => setTimeout(() => { if (CS.stale) cloudRender(); SYNC.tick(); }, 50));
 }
-/* called at the end of every render */
+/* called at the end of every render: the person may have stopped counting */
 function cloudTick(){
-  if (!CLOUD || !CS) return;
-  if (SY.remote && syncSafe()) setTimeout(syncTake, 0);
-  if (FAM.pend && S.screen !== "counter" && S.screen !== "duas" && Object.keys(FAM.pend).length) famFlush();
+  if (!CS || !cloud) return; SYNC.tick();
+  if (S.screen === "account") acLook();
+  if (S.screen !== "counter" && S.screen !== "duas" && CS.user && Object.keys(famPend()).length && !FAM.out.size) famSoon(800);
 }
-function cloudBackground(){ if (!CLOUD || !CS || !CS.user) return; famFlush(); syncUp(); }
-function cloudDirty(){ if (CLOUD && SY && SY.info) syncSoon(); }
+function cloudWake(){ if (!CS || !cloud || !CS.user) return; if (!CS.user.guest) SYNC.wake(); if (!FAM.stopC) famStart(); famFlush(); }
+function cloudBackground(){ if (!CS || !cloud || !CS.user) return; FAM.last = {}; famFlush(); if (!CS.user.guest) SYNC.background(); }
+function cloudDirty(){ if (SYNC) SYNC.changed(); }
+
+/* ------------------------------------------------------------------ the web version: an invite link opens the same app on any phone, with nothing to install */
+const onHome = () => navigator.standalone === true || !!(window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+var webOut = false, webAsk = null;                 // webAsk: the browser says that the page can be added to the Home Screen
+function webBoot(){
+  if (!WEB) return;
+  /* two open windows would write over each other: only the newest one is used */
+  const me = String(Math.random()); try { localStorage.setItem("tr_tab", me); } catch(e){}
+  window.addEventListener("storage", e => { if (e.key === "tr_tab" && e.newValue && e.newValue !== me) webAway(); });
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); webAsk = e; cloudRender(); });
+  window.addEventListener("appinstalled", () => { webAsk = null; cloudRender(); });
+  if (window.isSecureContext && navigator.serviceWorker) navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+function webAway(){
+  if (webOut) return; webOut = true; stopAuto(); clearTimeout(saveT); if (cloud){ SYNC.stop(); famStop(); cloud.close(); cloud = null; }
+  const el = document.createElement("div"); el.className = "webaway"; el.innerHTML = `<p>${t("wbAway")}</p><button class="btn primary">${t("wbHere")}</button>`;
+  el.querySelector("button").onclick = () => location.reload(); app.appendChild(el);
+}
+/* The code in the address has been used: the next start goes to the app, not to the invitation.
+   Safari on an iPhone keeps the address, because a Home Screen icon made from it starts empty: it has to ask for the name and join by itself. */
+function webJoined(code){
+  if (!WEB) return; lsSet("tr_joined", code);
+  if (!IOS) try { history.replaceState(null, "", location.pathname + location.search); } catch(e){}
+  try { navigator.storage.persist().catch(() => {}); } catch(e){}
+}
+function homeTip(join){
+  if (!WEB || onHome()) return "";
+  if (webAsk && !join) return `<button class="bigrow" data-act="web-add"><span class="ic">${IC.plus}</span><span class="tx"><span class="tt">${t("wbHomeT")}</span><span class="st">${t("wbAdd")}</span></span></button>`;
+  return IOS ? `<section class="card famnew"><b>${t("wbHomeT")}</b><p class="small">${t(join ? "wbIosJoin" : "wbIos", {code:fmtCode(CS.join.code)})}</p></section>` : "";
+}
+A["web-add"] = () => { const p = webAsk; if (!p) return; webAsk = null; p.prompt(); render(false); };
+webBoot();
 
 /* ------------------------------------------------------------------ screens */
 const chevS = () => IC.chev.replace('width="22" height="22"','width="18" height="18"');
+const waitOr = (kind, label) => CS.busy === kind ? t("acWait") : label;
+const inputRow = (id, bind, label, value, more, hint) => `<div class="field"><label for="${id}">${label}</label><input class="input" id="${id}" data-cbind="${bind}" value="${esc(value)}" ${more}>${hint ? `<span class="small">${hint}</span>` : ""}</div>`;
+const NAME_IN = `maxlength="60" dir="auto"`, MAIL_IN = `type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr" maxlength="254"`;
+const errLine = () => CS.err ? `<p class="cerr" role="alert">${esc(CS.err)}</p>` : "";
 function acctRow(){
-  const u = CS && CS.user;
-  return `<button class="bigrow" data-act="go" data-arg="account"><span class="ic">${IC_USER}</span><span class="tx"><span class="tt">${t("acctT")}</span><span class="st">${u ? esc(t("acctRowSubIn", {name:u.name || u.email})) : t("acctRowSubOut")}</span></span><span class="chev">${IC.chev}</span></button>`;
+  const u = CS && CS.user, st = !u ? t(lsGet("tr_out") ? "acctRowSubLost" : "acctRowSubOut") : CS.ask ? t("acctRowSubAsk") : t(u.guest ? "acctRowSubGuest" : "acctRowSubIn", {name:u.name || u.email});
+  return `<button class="bigrow" data-act="go" data-arg="account"><span class="ic">${IC_USER}</span><span class="tx"><span class="tt">${t("acctT")}</span><span class="st">${esc(st)}</span></span><span class="chev">${IC.chev}</span></button>`;
 }
-function syncLine(){
-  const s = CS.sync === "saving" && !online() ? "offline" : CS.sync;
-  const k = {loading:"syLoading", saving:"sySaving", saved:"sySaved", offline:"syOffline", error:"syError"}[s];
-  return k ? `<p class="small syncline ${s}" role="status">${t(k)}</p>` : "";
+const SY_TEXT = {loading:"syLoading", saving:"sySaving", waiting:"syWaiting", saved:"sySaved", offline:"syOffline", error:"syError", big:"syBig", limit:"syLimit", update:"syUpdate"};
+function syncLine(){ const k = SY_TEXT[CS.sync]; return k ? `<p class="small syncline ${CS.sync}" role="status">${t(k)}</p>` : ""; }
+function askCard(){
+  const q = CS.ask; if (!q) return syncLine();
+  return q.kind === "other" ? `<section class="notice" role="alert"><span class="tt">${t("chOtherT")}</span><p>${t("chOtherBody")}</p>
+      <button class="btn primary" data-act="ch" data-arg="keep">${t("chKeep")}</button><button class="btn quiet" data-act="ch" data-arg="empty">${t("chEmpty")}</button></section>`
+    : `<section class="notice" role="alert"><span class="tt">${t("chT")}</span><p>${t("chBody")}</p>
+      <button class="btn primary" data-act="ch" data-arg="both">${t("chBoth")}</button><span class="small">${t("chBothSub")}</span>
+      <button class="btn quiet" data-act="ch" data-arg="acct">${t("chAcct")}</button><button class="btn quiet" data-act="ch" data-arg="phone">${t("chPhone")}</button></section>`;
 }
 R.account = () => {
-  const head = `${topbar(backBtn())}<h1 class="disp h1">${t("acctT")}</h1>`;
-  if (!cloud) return `${head}<div class="notice"><p>${t("erNotSet")}</p></div>`;
-  if (!CS.on) return `${head}<p class="small">${t("acWait")}</p>`;
-  const u = CS.user, err = CS.err ? `<p class="cerr" role="alert">${esc(CS.err)}</p>` : "";
+  const title = x => `${topbar(backBtn())}<h1 class="disp h1">${t(x)}</h1>`, u = CS.user, f = CS.form, busy = CS.busy === "ac" ? "disabled" : "";
+  if (!cloud) return `${title("acctT")}<div class="notice"><p>${t("erNotSet")}</p></div>`;
+  if (!CS.on) return `${title("acctT")}<p class="small">${t("acWait")}</p>`;
   const privacy = `<div class="card acct"><a class="linkrow" href="${esc(PRIVACY_URL)}" target="_blank" rel="noopener"><span>${t("acctPrivacy")}</span>${chevS()}</a></div>`;
+  const mail = up => inputRow("ac-email", "form.email", t("acEmail"), f.email, `${MAIL_IN} autocomplete="${up ? "email" : "username"}"`);
+  const pass = (up, act) => inputRow("ac-pass", "form.pass", t("acPass"), f.pass, `type="password" dir="ltr" maxlength="200" data-enter="${act}" autocomplete="${up ? "new" : "current"}-password"`, up ? t("acPassHint") : "");
   if (!u){
-    const f = CS.form, up = f.mode === "up", busy = CS.busy === "ac";
-    return `${topbar(backBtn())}<h1 class="disp h1">${up ? t("acCreate") : t("acSignIn")}</h1>
-      <p class="lead">${t("acLead")}</p>
+    const up = f.mode === "up";
+    return `${title(up ? "acCreate" : "acSignIn")}
+      ${lsGet("tr_out") ? `<section class="notice" role="status"><p>${t("acOutOther")}</p></section>` : `<p class="lead">${t("acLead")}</p>`}
       <div class="seg c2"><button class="chip" data-act="ac-mode" data-arg="in" aria-pressed="${!up}">${t("acSignIn")}</button><button class="chip" data-act="ac-mode" data-arg="up" aria-pressed="${up}">${t("acCreate")}</button></div>
-      ${up ? `<div class="field"><label for="ac-name">${t("acName")}</label><input class="input" id="ac-name" data-cbind="form.name" value="${esc(f.name)}" autocomplete="name" maxlength="60" dir="auto"><span class="small">${t("acNameHint")}</span></div>` : ""}
-      <div class="field"><label for="ac-email">${t("acEmail")}</label><input class="input" id="ac-email" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr" data-cbind="form.email" value="${esc(f.email)}" autocomplete="${up ? "email" : "username"}"></div>
-      <div class="field"><label for="ac-pass">${t("acPass")}</label><input class="input" id="ac-pass" type="password" dir="ltr" data-cbind="form.pass" data-enter="ac-go" value="${esc(f.pass)}" autocomplete="${up ? "new-password" : "current-password"}">${up ? `<span class="small">${t("acPassHint")}</span>` : ""}</div>
-      ${err}
-      <button class="btn primary" data-act="ac-go" ${busy ? "disabled" : ""}>${busy ? t("acWait") : up ? t("acCreate") : t("acSignIn")}</button>
-      ${up ? "" : `<button class="btn text" data-act="ac-forgot">${t("acForgot")}</button>`}
+      ${up ? inputRow("ac-name", "form.name", t("acName"), f.name, `${NAME_IN} autocomplete="name"`, t("acNameHint")) : ""}
+      ${mail(up)}${pass(up, "ac-go")}${errLine()}
+      <button class="btn primary" data-act="ac-go" ${busy}>${waitOr("ac", t(up ? "acCreate" : "acSignIn"))}</button>
+      ${up ? "" : `<button class="btn text" data-act="ac-forgot" ${busy}>${t("acForgot")}</button>`}
       <p class="small">${t("acOptional")}</p>${privacy}`;
   }
-  const A_ = CS.ask, nm = CS.nameEdit == null ? (u.name || "") : CS.nameEdit;
-  const choice = A_ ? `<section class="notice" role="alert"><span class="tt">${t("chT")}</span><p>${t("chBody")}</p>
-      <button class="btn primary" data-act="ch-both">${t("chBoth")}</button><span class="small">${t("chBothSub")}</span>
-      <button class="btn quiet" data-act="ch-acct">${t("chAcct")}</button>
-      <button class="btn quiet" data-act="ch-phone">${t("chPhone")}</button></section>` : syncLine();
-  const del = CS.delOpen ? `<section class="notice delask"><span class="tt">${t("acDelT")}</span><p>${t("acDelBody")}</p>
-      <label class="small" for="ac-delpass">${t("acDelPass")}</label><input class="input" id="ac-delpass" type="password" dir="ltr" data-cbind="delPass" data-enter="ac-del-go" value="${esc(CS.delPass)}" autocomplete="current-password">
-      ${err}<div class="pcode-actions"><button class="btn quiet" data-act="ac-del-cancel">${t("acDelNo")}</button><button class="btn danger" data-act="ac-del-go" ${CS.busy === "del" ? "disabled" : ""}>${CS.busy === "del" ? t("acWait") : t("acDelYes")}</button></div></section>`
-    : `<button class="btn text delbtn" data-act="ac-del-open">${t("acDel")}</button>`;
-  return `${head}
-    <section class="card acctme"><span class="monogram">${esc(initials(u.name || u.email || "?"))}</span><span class="tx"><b>${esc(u.name || "")}</b><span class="small" dir="ltr">${esc(u.email)}</span></span></section>
-    ${choice}
-    <div class="field"><label for="ac-myname">${t("acName")}</label><input class="input" id="ac-myname" data-cbind="nameEdit" data-enter="ac-name-save" value="${esc(nm)}" maxlength="60" autocomplete="name" dir="auto"><span class="small">${t("acNameHint")}</span>
-      ${nm.trim() && nm.trim() !== (u.name || "") ? `<button class="btn quiet" data-act="ac-name-save">${t("acSaveName")}</button>` : ""}</div>
-    ${CS.delOpen ? "" : err}
-    ${privacy}
-    <button class="btn quiet" data-act="ac-out" ${CS.busy === "out" ? "disabled" : ""}>${CS.busy === "out" ? t("acWait") : t("acOut")}</button>
-    <p class="small">${t("acOutNote")}</p>
-    ${del}`;
+  const nm = CS.nameEdit == null ? u.name : CS.nameEdit;
+  const me = `<section class="card acctme"><span class="monogram">${esc(initials(u.name || u.email || "?"))}</span><span class="tx"><b>${esc(u.name)}</b><span class="small" ${u.guest ? "" : `dir="ltr"`}>${u.guest ? t("fmGuest") : esc(u.email)}</span></span></section>`;
+  const nameField = `<div class="field"><label for="ac-myname">${t("acName")}</label><input class="input" id="ac-myname" data-cbind="nameEdit" data-enter="ac-name-save" value="${esc(nm)}" ${NAME_IN} autocomplete="name"><span class="small">${t("acNameHint")}</span>
+      ${nm.trim() && nm.trim() !== u.name ? `<button class="btn quiet" data-act="ac-name-save" ${CS.busy === "name" ? "disabled" : ""}>${waitOr("name", t("acSaveName"))}</button>` : ""}</div>`;
+  const out = `<button class="btn quiet" data-act="ac-out" ${CS.busy === "out" ? "disabled" : ""}>${waitOr("out", t("acOut"))}</button><p class="small">${t(u.guest ? "gaOutNote" : "acOutNote")}</p>`;
+  if (u.guest) return `${title("acctT")}${me}
+    <section class="card famnew"><b>${t("gaT")}</b><p class="small">${t("gaBody")}</p>${mail(true)}${pass(true, "ga-go")}${errLine()}
+      <button class="btn primary" data-act="ga-go" ${busy}>${waitOr("ac", t("gaAdd"))}</button></section>
+    ${nameField}${privacy}${out}`;
+  return `${title("acctT")}${me}${askCard()}
+    ${u.verified ? "" : `<section class="card famnew"><p>${esc(t("acMail", {email:u.email}))}</p><p class="small">${t("acMailWhy")}</p><button class="btn quiet" data-act="ac-mail" ${CS.busy === "mail" ? "disabled" : ""}>${waitOr("mail", t("acMailAgain"))}</button></section>`}
+    ${nameField}${CS.delOpen ? "" : errLine()}${privacy}${out}
+    ${CS.delOpen ? `<section class="notice delask"><span class="tt">${t("acDelT")}</span><p>${t("acDelBody")}</p>
+      <label class="small" for="ac-delpass">${t("acDelPass")}</label><input class="input" id="ac-delpass" type="password" dir="ltr" maxlength="200" data-cbind="delPass" data-enter="ac-del-go" value="${esc(CS.delPass)}" autocomplete="current-password">
+      ${errLine()}<div class="pcode-actions"><button class="btn quiet" data-act="ac-del-cancel" ${CS.busy === "del" ? "disabled" : ""}>${t("acDelNo")}</button><button class="btn danger" data-act="ac-del-go" ${CS.busy === "del" ? "disabled" : ""}>${waitOr("del", t("acDelYes"))}</button></div></section>`
+    : `<button class="btn text delbtn" data-act="ac-del-open">${t("acDel")}</button>`}`;
 };
+const joinRow = sub => `<button class="bigrow" data-act="fam-join-open"><span class="ic">${IC.link}</span><span class="tx"><span class="tt">${t("fmJoin")}</span><span class="st">${t(sub)}</span></span><span class="chev">${IC.chev}</span></button>`;
 R.fam = () => {
-  const head = `<h1 class="disp h1" style="padding-top:.4em">${t("fam")}</h1>`;
+  const head = `<h1 class="disp h1" style="padding-top:.4em">${t("fam")}</h1>`, lead = `<p class="lead">${t("fmLeadOut")}</p>`, u = CS.user, list = CS.circles, c = famCircle(CS.famId);
   if (!cloud) return `${head}<div class="notice"><p>${t("erNotSet")}</p></div>`;
   if (!CS.on) return `${head}<p class="small">${t("acWait")}</p>`;
-  if (!CS.user) return `${head}<p class="lead">${t("fmLeadOut")}</p><button class="btn primary" data-act="go" data-arg="account">${t("fmSignIn")}</button><p class="small">${t("acOptional")}</p>`;
-  const list = CS.circles, c = famCircle(CS.famId), me = CS.user.uid, err = CS.err ? `<p class="cerr" role="alert">${esc(CS.err)}</p>` : "";
-  const startJoin = `<section class="card famnew"><b>${t("fmNoneT")}</b>
-      <label class="small" for="fm-new">${t("fmNewName")}</label><input class="input" id="fm-new" data-cbind="newName" data-enter="fam-create" value="${esc(CS.newName)}" placeholder="${esc(t("fmNewPh"))}" maxlength="60" dir="auto">
-      ${err}<button class="btn primary" data-act="fam-create" ${CS.busy === "fam" ? "disabled" : ""}>${CS.busy === "fam" ? t("acWait") : t("fmCreate")}</button></section>
-    <button class="bigrow" data-act="fam-join-open"><span class="ic">${IC.link}</span><span class="tx"><span class="tt">${t("fmJoin")}</span><span class="st">${t("fmJoinSub")}</span></span><span class="chev">${IC.chev}</span></button>`;
-  if (!c) return `${head}<p class="lead">${t("fmLeadOut")}</p>${CS.ready || list.length ? startJoin : `<p class="small">${t("acWait")}</p>`}`;
-  const owner = c.owner === me, ids = c.memberIds || [];
+  if (!u) return `${head}${lead}${joinRow("fmJoinSub0")}<button class="btn primary" data-act="go" data-arg="account">${t("fmSignIn")}</button><p class="small">${t("acOptional")}</p>`;
+  const start = u.guest ? `<p class="small">${t("fmGuestStart")}</p><button class="btn quiet" data-act="go" data-arg="account">${t("fmOpenAcct")}</button>`
+    : `<section class="card famnew"><b>${t("fmNoneT")}</b><label class="small" for="fm-new">${t("fmNewName")}</label><input class="input" id="fm-new" data-cbind="newName" data-enter="fam-create" value="${esc(CS.newName)}" placeholder="${esc(t("fmNewPh"))}" ${NAME_IN}>
+      ${errLine()}<button class="btn primary" data-act="fam-create" ${CS.busy === "fam" ? "disabled" : ""}>${waitOr("fam", t("fmCreate"))}</button></section>`;
+  if (!c) return `${head}${lead}${CS.ready ? start + joinRow("fmJoinSub") : `<p class="small">${t(online() ? "acWait" : "fmOnline")}</p>`}`;
+  const owner = c.owner === u.uid, ids = c.memberIds, left = c.codeUntil - Date.now(), docs = (CS.docs[c.id] || []).slice().sort((a, b) => String(a.en).localeCompare(String(b.en)));
   const sw = list.length > 1 ? `<div class="chips famsw">${list.map(x => `<button class="chip" data-act="fam-pick" data-arg="${esc(x.id)}" aria-pressed="${x.id === c.id}">${esc(x.name)}</button>`).join("")}</div>` : "";
   const nameRow = CS.renaming != null
-    ? `<div class="field"><input class="input" id="fm-rename" data-cbind="renaming" data-enter="fam-rename-save" value="${esc(CS.renaming)}" maxlength="60" dir="auto" aria-label="${esc(t("fmNewName"))}"><div class="pcode-actions"><button class="btn quiet" data-act="fam-rename-cancel">${t("removeNo")}</button><button class="btn primary" data-act="fam-rename-save">${t("fmRenameSave")}</button></div></div>`
+    ? `<div class="field"><input class="input" id="fm-rename" data-cbind="renaming" data-enter="fam-rename-save" value="${esc(CS.renaming)}" ${NAME_IN} aria-label="${esc(t("fmNewName"))}"><div class="pcode-actions"><button class="btn quiet" data-act="fam-rename-cancel">${t("fmRenameNo")}</button><button class="btn primary" data-act="fam-rename-save">${t("fmRenameSave")}</button></div></div>`
     : `<div class="famhead"><h2 class="disp">${esc(c.name)}</h2>${owner ? `<button class="chip" data-act="fam-rename">${IC.edit}${t("fmRename")}</button>` : ""}</div>`;
-  const members = ids.map(uid => `<div class="fammem"><span class="monogram sm">${esc(initials(memberName(c, uid)))}</span><span class="tx"><span class="nm">${esc(memberName(c, uid))}${uid === me ? ` <span class="small">(${t("fmYou")})</span>` : ""}</span>${uid === c.owner ? `<span class="small">${t("fmOwner")}</span>` : ""}</span>
-      ${owner && uid !== me ? `<button class="chip" data-act="fam-remove" data-arg="${esc(uid)}">${t("fmRemove")}</button>` : ""}</div>`).join("");
-  const docs = (CS.docs[c.id] || []).slice().sort((a, b) => String(a.en).localeCompare(String(b.en)));
-  const prow = d => { const p = S.people.find(x => x.fpid === d.id);
-    const nm = S.lang === "ar" ? (d.ar || d.en) : d.en;
-    const inner = `<span class="monogram">${esc(initials(nm))}</span><span class="tx"><span class="nm">${esc(nm)}</span><span class="st tnum">${esc(togetherLine(d))}</span>${p ? "" : `<span class="st">${t("fmHidden")}</span>`}</span>`;
+  const member = uid => { const m = c.members[uid] || {}, tag = uid === c.owner ? "fmOwner" : m.g ? "fmGuest" : "";
+    return `<div class="fammem"><span class="monogram sm">${esc(initials(m.name || "?"))}</span><span class="tx"><span class="nm">${esc(m.name || "")}${uid === u.uid ? ` <span class="small">(${t("fmYou")})</span>` : ""}</span>${tag ? `<span class="small">${t(tag)}</span>` : ""}</span>
+      ${owner && uid !== u.uid ? `<button class="chip" data-act="fam-remove" data-arg="${esc(uid)}">${t("fmRemove")}</button>` : ""}</div>`; };
+  const few = ids.length > 7 && !CS.allMembers ? ids.slice(0, 5) : ids;
+  const newBtn = (cls, act) => `<button class="btn ${cls}" data-act="${act}" ${CS.busy === "code" ? "disabled" : ""}>${waitOr("code", t("fmNewCode"))}</button>`;
+  const code = ids.length >= TRCloud.LIMITS.members ? `<p class="small">${t("fmFull")}</p>`
+    : left < 36e5 ? `<p class="small">${t("fmCodeOver")}${u.guest ? " " + t("fmCodeOverG") : ""}</p>${u.guest ? "" : newBtn("primary", "fam-code")}`
+    : `<div class="famcode tnum">${esc(fmtCode(c.code))}</div><p class="small">${esc(t("fmCodeTill", {d:fmtG(new Date(c.codeUntil), "day")}))}</p><button class="btn primary" data-act="fam-send">${IC.share}${t("fmSendCode")}</button>${owner ? newBtn("quiet", "fam-newcode") : ""}`;
+  const codeCard = `<section class="card famcodecard"><span class="kicker">${t("fmCode")}</span>${code}</section>`;
+  const prow = d => { const p = S.people.find(x => x.fpid === d.id), nm = S.lang === "ar" ? (d.ar || d.en) : d.en, hidden = !p && S.famHidden.includes(d.id);
+    const inner = `<span class="monogram">${esc(initials(nm))}</span><span class="tx"><span class="nm">${esc(nm)}</span><span class="st tnum">${esc(togetherLine(c.id, d))}</span>${hidden ? `<span class="st">${t("fmHidden")}</span>` : ""}</span>`;
     return p ? `<button class="person" data-act="person" data-arg="${esc(p.id)}">${inner}<span class="chev" style="color:var(--muted)">${IC.chev}</span></button>`
-             : `<div class="person">${inner}<button class="chip" data-act="fam-unhide" data-arg="${esc(d.id)}">${t("fmUnhide")}</button></div>`; };
+             : `<div class="person">${inner}${hidden ? `<button class="chip" data-act="fam-unhide" data-arg="${esc(d.id)}">${t("fmUnhide")}</button>` : ""}</div>`; };
   const mine = S.people.filter(p => !p.fam);
   const picker = CS.picking ? (mine.length ? `<div class="chips">${mine.map(p => `<button class="chip" data-act="fam-share" data-arg="${esc(p.id)}">${esc(pname(p))}</button>`).join("")}</div>` : `<p class="small">${t("fmPickNone")}</p>`) : "";
   return `${head}${sw}
-    <section class="card famcard">${nameRow}
-      <span class="kicker">${esc(t("fmMembers", {n:n(ids.length)}))}</span>${members}</section>
-    <section class="card famcodecard"><span class="kicker">${t("fmCode")}</span><div class="famcode tnum">${esc(fmtCode(c.code))}</div><p class="small">${t("fmCodeSub")}</p>
-      <button class="btn primary" data-act="fam-send" ${c.code ? "" : "disabled"}>${IC.share}${t("fmSendCode")}</button>
-      <button class="btn quiet" data-act="fam-newcode" ${CS.busy === "code" ? "disabled" : ""}>${CS.busy === "code" ? t("acWait") : t("fmNewCode")}</button></section>
+    ${CS.ask ? `<section class="notice"><p>${t("fmAskFirst")}</p><button class="btn primary" data-act="go" data-arg="account">${t("fmOpenAcct")}</button></section>` : ""}
+    ${u.guest ? `<button class="bigrow" data-act="go" data-arg="account"><span class="ic">${IC_USER}</span><span class="tx"><span class="tt">${t("gaT")}</span><span class="st">${t(WEB && IOS && !onHome() ? "fmGuestKeepI" : "fmGuestKeep")}</span></span><span class="chev">${IC.chev}</span></button>` : ""}
+    ${nameRow}${ids.length < 2 ? codeCard : ""}
     <div class="grouphead"><span class="kicker">${t("fmPeople")}</span><span class="small tnum">${n(docs.length)}</span></div>
     <div style="display:flex;flex-direction:column;gap:10px">${docs.map(prow).join("") || `<p class="small">${t("fmPeopleEmpty")}</p>`}</div>
     <button class="btn lamp" data-act="fam-share-open" aria-expanded="${!!CS.picking}">${IC.plus}${t("fmShareP")}</button>${picker}
-    <button class="btn text delbtn" data-act="fam-leave" ${CS.busy === "leave" ? "disabled" : ""}>${CS.busy === "leave" ? t("acWait") : t("fmLeave")}</button>
-    ${CS.showNew ? startJoin : `<button class="btn text" data-act="fam-new-toggle">${t("fmAnother")}</button>`}`;
+    <section class="card famcard"><span class="kicker">${esc(t("fmMembers", {n:n(ids.length)}))}</span>${few.map(member).join("")}${few.length < ids.length ? `<button class="btn text" data-act="fam-all">${esc(t("fmAll", {n:n(ids.length)}))}</button>` : ""}</section>
+    ${ids.length < 2 ? "" : codeCard}${homeTip()}
+    <button class="btn text delbtn" data-act="fam-leave" ${CS.busy === "leave" ? "disabled" : ""}>${waitOr("leave", t("fmLeave"))}</button>
+    ${CS.showNew ? start + joinRow("fmJoinSub") : `<button class="btn text" data-act="fam-new-toggle">${t("fmAnother")}</button>`}`;
 };
 R["fam-join"] = () => {
-  const J = CS.join, L = J.look, busy = CS.busy, err = CS.err ? `<p class="cerr" role="alert">${esc(CS.err)}</p>` : "";
-  return `${topbar(backBtn())}<h1 class="disp h1">${t("jnT")}</h1><p class="lead">${t("jnLead")}</p>
-    <input class="input codein tnum" id="fj-code" data-cbind="join.code" value="${esc(J.code)}" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="1234 5678" dir="ltr" aria-label="${esc(t("fmCode"))}">
-    ${busy === "look" ? `<p class="small">${t("acWait")}</p>` : ""}
-    ${L ? `<section class="notice"><span class="tt">${esc(L.who ? t("jnFound", {who:L.who, fam:L.name}) : t("jnFound0", {fam:L.name}))}</span>
-        <label class="small" for="fj-name">${t("jnYourName")}</label><input class="input" id="fj-name" data-cbind="join.name" data-enter="fj-join" value="${esc(J.name)}" maxlength="60" autocomplete="name" dir="auto">
-        <button class="btn primary" data-act="fj-join" ${busy === "join" ? "disabled" : ""}>${busy === "join" ? t("acWait") : t("jnBtn")}</button></section>` : ""}
-    ${err}`;
+  const J = CS.join, L = J.look, u = CS.user, top = `${topbar(backBtn())}<h1 class="disp h1">${t(J.link ? "jnLinkT" : "jnT")}</h1>`;
+  if (!cloud) return `${top}<div class="notice"><p>${t("erNotSet")}</p></div>`;
+  const nameIn = act => `<label class="small" for="fj-name">${t("jnYourName")}</label><input class="input" id="fj-name" data-cbind="join.name" data-enter="${act}" value="${esc(J.name)}" ${NAME_IN} autocomplete="name">`;
+  const go = act => `<button class="btn primary" data-act="${act}" ${CS.busy ? "disabled" : ""}>${waitOr("join", t("jnBtn"))}</button>`;
+  const byLink = J.link && !J.show && J.code.length === 8, lang = J.link && !S.people.length ? `<div class="seg c2"><button class="chip" data-act="lang" data-arg="en" aria-pressed="${S.lang === "en"}">English</button><button class="chip" data-act="lang" data-arg="ar" aria-pressed="${S.lang === "ar"}" style="font-family:var(--f-ar-ui)">العربية</button></div>` : "";
+  return `${top}${lang}${byLink && u ? "" : `<p class="lead">${t(byLink ? "jnLinkLead" : "jnLead")}</p>`}${byLink && !u ? homeTip(true) : ""}
+    ${byLink ? "" : `<input class="input codein tnum" id="fj-code" data-cbind="join.code" value="${esc(J.code.length === 8 ? fmtCode(J.code) : J.code)}" inputmode="numeric" autocomplete="off" placeholder="1234 5678" dir="ltr" aria-label="${esc(t("fmCode"))}">`}
+    ${CS.busy === "look" || !CS.on ? `<p class="small">${t("acWait")}</p>` : ""}
+    ${!CS.on ? "" : !u ? `<section class="card famnew">${nameIn("fj-guest")}<span class="small">${t("acNameHint")}</span>${errLine()}${go("fj-guest")}<button class="btn text" data-act="fj-acct">${t("jnHave")}</button></section>`
+      : `${L ? `<section class="notice"><span class="tt">${esc(L.who ? t("jnFound", {who:L.who, fam:L.name}) : t("jnFound0", {fam:L.name}))}</span>${nameIn("fj-join")}${go("fj-join")}</section>` : ""}${errLine()}`}`;
 };
-function togetherLine(d){
-  const z = (d && d.total) || 0, du = (d && d.duas) || 0, k = Object.keys((d && d.readers) || {}).length;
-  return t("fmTogether", {n:n(z), d:t(du === 1 ? "fmDuas1" : "fmDuasN", {n:n(du)}), k:t(k === 1 ? "fmPeople1" : "fmPeopleN", {n:n(k)})});
+/* what the family read, with what this phone has not sent yet */
+function togetherLine(cid, d){
+  const e = (d && CS.user && famPend()[CS.user.uid + "/" + cid + "/" + d.id]) || {n:0, d:0}, z = Math.max(0, ((d && d.total) || 0) + e.n), du = Math.max(0, ((d && d.duas) || 0) + e.d), who = new Set(Object.keys((d && d.readers) || {}));
+  if (e.n + e.d > 0) who.add(CS.user.uid);
+  const parts = [z && t("fmZikr", {n:n(z)}), du && t(du === 1 ? "fmDuas1" : "fmDuasN", {n:n(du)})].filter(Boolean); if (!parts.length) return t("fmNoneYet");
+  return t("fmTogether", {x:parts.concat(who.size ? t(who.size === 1 ? "fmPeople1" : "fmPeopleN", {n:n(who.size)}) : []).map(x => x.replace(/ /g, "\u00a0")).join("\u00a0· ")});
 }
 function famPersonCard(p){
-  if (!CLOUD || !CS || !CS.user) return "";
-  if (!p.fam){
-    if (!CS.circles.length) return "";
-    return CS.circles.map(c => `<button class="btn quiet" data-act="pf-share" data-arg="${esc(c.id)}">${IC.family.replace('width="26" height="26"','width="22" height="22"')}${esc(t("pfShareWith", {fam:c.name}))}</button>`).join("");
-  }
-  const c = famCircle(p.fam), d = famDoc(p.fam, p.fpid);
-  return `<section class="card famtot"><span class="kicker">${esc(t("pfShared", {fam:c ? c.name : "…"}))}</span>
-    <div class="tnum"><b>${esc(togetherLine(d))}</b></div>
-    ${d && d.addedBy && c ? `<span class="small">${esc(d.addedBy === CS.user.uid ? t("pfByMe") : t("pfBy", {who:memberName(c, d.addedBy)}))}</span>` : ""}</section>`;
+  const ask = p.rel === "family" ? `<section class="notice"><span class="tt">${esc(t("relAskT", {name:pname(p)}))}</span><p class="small">${t("relAskB")}</p><button class="btn quiet" data-act="edit-person">${t("relAskBtn")}</button></section>` : "";
+  if (!CS || !CS.user) return ask;
+  if (!p.fam) return ask + CS.circles.map(c => `<button class="btn quiet" data-act="pf-share" data-arg="${esc(c.id)}">${IC.family.replace('width="26" height="26"','width="22" height="22"')}${esc(t("pfShareWith", {fam:c.name}))}</button>`).join("");
+  const c = famCircle(p.fam), d = famDoc(p.fam, p.fpid); if (!c || !d) return ask;
+  const by = [d.addedBy === CS.user.uid ? t("pfByMe") : memberName(c, d.addedBy) ? t("pfBy", {who:memberName(c, d.addedBy)}) : "", d.since ? t("pfSince", {d:fmtG(new Date(d.since), "day")}) : ""].filter(Boolean).join("\u00a0· ");
+  return `${ask}<section class="card famtot"><span class="kicker">${esc(t("pfShared", {fam:c.name}))}</span><div class="tnum"><b>${esc(togetherLine(c.id, d))}</b></div>${by ? `<span class="small">${esc(by)}</span>` : ""}</section>`;
 }
 function famEditView(ed){
-  const a = S.add, c = famCircle(ed.fam), d = famDoc(ed.fam, ed.fpid);
+  const a = S.add, c = famCircle(ed.fam), d = famDoc(ed.fam, ed.fpid), who = (c && d && memberName(c, d.addedBy)) || "", fam = c ? c.name : t("fam");
   return `${topbar(backBtn())}<h1 class="disp h1">${t("editTitle")}</h1>
-    <div class="notice"><p>${esc(t("edLocked", {who:d && c ? memberName(c, d.addedBy) : "…", name:pname(ed), fam:c ? c.name : "…"}))}</p></div>
-    <div class="field"><span style="font-weight:700">${t("relLabel")}</span>
+    <div class="field"><span style="font-weight:700">${esc(t("relAskT", {name:pname(ed)}))}</span>
       <div class="chips">${RELS.map(r => `<button class="chip" data-act="arel" data-arg="${r}" aria-pressed="${a.rel === r}">${relName(r)}</button>`).join("")}</div></div>
+    <div class="notice"><p>${esc(t(who ? "edLocked" : "edLocked0", {who, name:pname(ed), fam}))}</p></div>
     <button class="btn primary" data-act="save-add">${t("save")}</button>
-    ${S.delAsk ? `<div class="notice delask"><span class="tt">${t("removeAskT", {name:esc(pname(ed))})}</span><p>${t("removeAsk")}</p><p>${esc(t("removeAskFam", {name:pname(ed), fam:c ? c.name : ""}))}</p><div class="pcode-actions"><button class="btn quiet" data-act="del-cancel">${t("removeNo")}</button><button class="btn danger" data-act="del-person">${t("removeYes")}</button></div></div>` : `<button class="btn text delbtn" data-act="del-ask">${t("removePerson", {name:esc(pname(ed))})}</button>`}`;
+    ${S.delAsk ? `<div class="notice delask"><span class="tt">${t("removeAskT", {name:esc(pname(ed))})}</span><p>${t(hasAccount() ? "removeAskAcct" : "removeAsk")}</p><p>${esc(t("removeAskFam", {name:pname(ed), fam}))}</p><div class="pcode-actions"><button class="btn quiet" data-act="del-cancel">${t("removeNo")}</button><button class="btn danger" data-act="del-person">${t("removeYes")}</button></div></div>` : `<button class="btn text delbtn" data-act="del-ask">${t("removePerson", {name:esc(pname(ed))})}</button>`}`;
 }
 
 Object.assign(A, {
   "ac-mode": a => { CS.form.mode = a === "up" ? "up" : "in"; CS.err = ""; render(false); },
-  "ac-go": () => acSubmit(),
-  "ac-forgot": () => acForgot(),
-  "ac-out": () => confirmTap("ac-out", t("tapAgainOut"), acSignOut),
-  "ac-name-save": async () => { const nm = (CS.nameEdit || "").trim(); if (!nm) return cErr("erName");
-    try { await withTimeout(cloud.setName(nm), 20000); CS.user = cloud.user(); CS.nameEdit = null; CS.err = ""; render(false); toast(t("acNameSaved")); } catch(e){ cErr(errKey(e) === "jnBad" ? "erOther" : errKey(e)); } },
+  "ac-go": () => acSubmit(), "ac-forgot": () => acForgot(), "ga-go": () => acAddEmail(), "ac-mail": () => acMailAgain(),
+  "ac-out": () => CS.user && confirmTap("ac-out", t(CS.user.guest && CS.circles.length ? "tapAgainGuest" : "tapAgainOut"), acSignOut),
+  "ac-name-save": () => { const nm = (CS.nameEdit || "").trim(); if (!nm) return cErr("erName"); cloudRun("name", () => cloud.setName(nm), () => { CS.user = cloud.user(); CS.nameEdit = null; render(false); toast(t("acNameSaved")); }, true); },
   "ac-del-open": () => { CS.delOpen = true; CS.delPass = ""; CS.err = ""; render(false); setTimeout(() => { const el = document.getElementById("ac-delpass"); if (el) el.scrollIntoView({block:"center"}); }, 30); },
   "ac-del-cancel": () => { CS.delOpen = false; CS.delPass = ""; CS.err = ""; render(false); },
   "ac-del-go": () => acDelete(),
-  "ch-both": () => syncChoose("both"), "ch-acct": () => syncChoose("acct"), "ch-phone": () => syncChoose("phone"),
+  "ch": how => { const say2 = {acct:"tapAgainAcct", phone:"tapAgainPhone", empty:"tapAgainEmpty"}[how], done = () => { SYNC.choose(how); famReconcile(); render(false); toast(t("chDone")); }; if (say2) confirmTap("ch-" + how, t(say2), done); else done(); },
   "fam-pick": a => { CS.famId = a; CS.picking = false; CS.renaming = null; CS.err = ""; render(false); },
   "fam-create": () => famCreate(),
-  "fam-new-toggle": () => { CS.showNew = !CS.showNew; CS.err = ""; render(false); },
-  "fam-join-open": () => { CS.join = {code:"", look:null, name:(CS.user && CS.user.name) || ""}; CS.err = ""; go("fam-join"); setTimeout(() => { const el = document.getElementById("fj-code"); if (el) el.focus(); }, 60); },
-  "fj-join": () => famJoin(),
-  "fam-send": () => { const c = famCircle(CS.famId); if (c && c.code) shareText(t("fmInviteMsg", {fam:c.name, code:fmtCode(c.code)})); },
-  "fam-newcode": () => { const cid = CS.famId; famRun("code", () => cloud.newCode(cid), t("fmNewCodeDone")); },
-  "fam-leave": () => { const c = famCircle(CS.famId); if (!c) return; confirmTap("fam-leave", t("tapAgainLeave"), () => famRun("leave", async () => { famFlush(); await cloud.leaveCircle(c.id); famUnlink(c.id); CS.famId = null; }, t("fmLeft", {fam:c.name}))); },
-  "fam-remove": uid => { const c = famCircle(CS.famId); if (!c) return; const nm = memberName(c, uid); confirmTap("fam-rm-" + uid, t("tapAgainRemove", {name:nm}), () => famRun("rm", () => cloud.removeMember(c.id, uid), t("fmRemoved", {name:nm}))); },
+  "fam-new-toggle": () => { CS.showNew = true; CS.err = ""; render(false); },
+  "fam-join-open": () => { CS.join = Object.assign(blankJoin(), {name:(CS.user && CS.user.name) || ""}); CS.err = ""; go("fam-join"); setTimeout(() => { const el = document.getElementById("fj-code"); if (el) el.focus(); }, 60); },
+  "fj-join": () => famJoin(), "fj-guest": () => famGuestJoin(),
+  "fj-acct": () => { CS.after = "join"; CS.err = ""; go("account"); },
+  "fam-send": () => { const c = famCircle(CS.famId); if (c) shareInvite(c); },
+  "fam-code": () => { const cid = CS.famId; cloudRun("code", () => cloud.newCode(cid), () => toast(t("fmNewCodeDone"))); },
+  "fam-newcode": () => confirmTap("fam-newcode", t("tapAgainCode"), A["fam-code"]),
+  "fam-leave": () => { const c = famCircle(CS.famId); if (!c) return; confirmTap("fam-leave", t("tapAgainLeave"), () => { famFlush(); cloudRun("leave", () => cloud.leaveCircle(c.id), () => toast(t("fmLeft", {fam:c.name}))); }); },
+  "fam-remove": uid => { const c = famCircle(CS.famId); if (!c) return; const nm = memberName(c, uid); confirmTap("fam-rm-" + uid, t("tapAgainRemove", {name:nm}), () => cloudRun("rm", () => cloud.removeMember(c.id, uid), () => toast(t("fmRemoved", {name:nm})))); },
   "fam-rename": () => { const c = famCircle(CS.famId); if (!c) return; CS.renaming = c.name; render(false); },
   "fam-rename-cancel": () => { CS.renaming = null; render(false); },
-  "fam-rename-save": () => { const c = famCircle(CS.famId), nm = (CS.renaming || "").trim(); if (!c || !nm) return; CS.renaming = null; famRun("rename", () => cloud.renameCircle(c.id, nm)); },
+  "fam-rename-save": () => { const c = famCircle(CS.famId), nm = (CS.renaming || "").trim(); if (!c || !nm) return; CS.renaming = null; if (nm === c.name) return render(false); cloudRun("rename", () => cloud.renameCircle(c.id, nm)); },
+  "fam-all": () => { CS.allMembers = true; render(false); },
   "fam-share-open": () => { CS.picking = !CS.picking; render(false); },
   "fam-share": pid => famShare(pid, CS.famId),
-  "fam-unhide": fpid => { S.famHidden = (S.famHidden || []).filter(x => x !== fpid); famReconcile(CS.famId, true); render(false); },
+  "fam-unhide": key => { S.famHidden = S.famHidden.filter(x => x !== key); famReconcile(); saveState(); render(false); },
   "pf-share": cid => famShare(S.personId, cid),
-  "ed-unshare": () => { const p = person(S.editId); if (!p || !p.fam) return; const cid = p.fam, fpid = p.fpid, nm = pname(p);
-    confirmTap("ed-unshare", t("tapAgainUnshare"), () => { cloud.unsharePerson(cid, fpid).catch(() => toast(t("erOther"))); p.fam = null; S.editId = null; S.delAsk = false; S.add = blankAdd(); saveState(); back(); toast(t("edUnshared", {name:nm})); }); }
+  "ed-unshare": () => { const p = person(S.editId); if (!p || !p.fam) return; const cid = p.fam, key = p.fpid;
+    confirmTap("ed-unshare", t("tapAgainUnshare"), () => { cloud.unsharePerson(cid, key).catch(e => say(t(errKey(e)))); const nm = pname(p); S.editId = null; S.delAsk = false; S.add = blankAdd(); back(); toast(t("edUnshared", {name:nm})); }); }
 });
 cloudBoot();
 
@@ -5370,8 +5441,8 @@ cloudBoot();
 
 render(true);
 /* keep the save safe when the app goes to the background, and follow the date when it comes back */
-function toBackground(){ if (S.autoTimer){ stopAuto(); if (S.screen==="counter") render(false); } rememberRead(); saveNow(true); cloudBackground(); }
-function toForeground(){ if (rollover()) render(false); }
+function toBackground(){ if (S.autoTimer){ stopAuto(); if (S.screen==="counter") render(false); } rememberRead(); saveNow(true); if (CLOUD) cloudBackground(); }
+function toForeground(){ if (rollover()) render(false); if (CLOUD) cloudWake(); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") toBackground(); else toForeground(); });
 window.addEventListener("pagehide", toBackground);
 if (TR_APP) setInterval(() => { if (!rollover()) return; const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return; if (S.screen !== "counter") render(false); }, 60000);
