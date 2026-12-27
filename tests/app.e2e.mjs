@@ -121,6 +121,7 @@ describe("version 2 on several phones", { concurrency: 4, timeout: 480000 }, () 
     const me = someone("Zaki"), A = await H.phone("quota-a"), B = await H.phone("quota-b"), C = await H.phone("quota-c"), kept = "This is kept on this phone and goes online by itself later.", no = "The online service does not answer right now. Check your internet, or try again later.";
     await A.signUp(me); await A.add("Yusuf"); const code = await A.family("Zaki family", "Yusuf"); await A.count("Yusuf", 5); await A.tab("fam"); await A.sees("Together: 5 zikr", 60000);
     await A.go("account"); await A.sees("Your list is saved in your account.", 40000); const uid = await uidFor(me), total = async () => (await online(`circles/${uid}_1/people`))[0].total;
+    await A.until(async () => (await total()) === 5, 60000, "a total of 5 online", total);      // the family's number goes its own way and can arrive after the list
     // nothing can be saved online any more today
     await Promise.all([A.usedUp("Write"), B.usedUp("Write")]); await A.count("Yusuf", 3); await A.go("account"); await A.sees("Your changes are kept on this phone.", 40000);
     for (let i = 0; i < 2; i++) { await A.reload(); await A.tab("fam"); await sleep(4000); assert.match(await A.text(), /Together: 8 zikr · 1 person/, "opening the app again must not add anything"); }
