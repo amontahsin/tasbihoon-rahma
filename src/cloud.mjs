@@ -21,6 +21,13 @@ function fail(code, more) { return Object.assign(new Error(code), { code }, more
 const denied = e => !!e && e.code === "permission-denied";
 const clip = (s, max) => String(s == null ? "" : s).trim().slice(0, max);
 const ms = x => (x && typeof x.toMillis === "function" ? x.toMillis() : 0);
+/* When the server does not answer, nothing waits for good. A read is given up ("unavailable"). A write is not lost ("tr/kept"):
+   it stays on this phone, and Firebase sends it by itself as soon as it can. */
+const ANSWER = 20e3;
+function inTime(p, code) { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(fail(code)), ANSWER); })]).finally(() => clearTimeout(t)); }
+const read = ref => inTime(getDocFromServer(ref), "unavailable"), readAll = q => inTime(getDocsFromServer(q), "unavailable"), sent = p => inTime(p, "tr/kept");
+/* small things that may just as well arrive a little later: a few seconds are enough */
+const soon = p => Promise.race([p.catch(() => {}), new Promise(r => setTimeout(r, 6e3))]);
 
 function random(n) { const a = new Uint32Array(1); globalThis.crypto.getRandomValues(a); return a[0] % n; }
 /** 8 digits, from the phone's secure random source. */
@@ -64,7 +71,7 @@ export function createCloud(cfg, opts = {}) {
   const peopleCol = cid => collection(fs(), "circles", cid, "people");
   const stateRef = () => doc(fs(), "users", uid(), "private", "state");
   const triesRef = () => doc(fs(), "users", uid(), "private", "tries");
-  const myCircles = () => getDocsFromServer(query(collection(fs(), "circles"), where("memberIds", "array-contains", uid())));
+  const myCircles = () => readAll(query(collection(fs(), "circles"), where("memberIds", "array-contains", uid())));
 
   // ---------------------------------------------------------------- account
   /** The language of the emails that Firebase sends. */
@@ -93,9 +100,7 @@ export function createCloud(cfg, opts = {}) {
     await linkWithCredential(u, EmailAuthProvider.credential(String(email).trim(), password)).catch(e => { if (e.code !== "auth/provider-already-linked") throw e; });   // it was added, but the answer got lost
     await u.getIdToken(true);
     sendConfirm(u);
-    const cs = await myCircles().catch(() => null);
-    if (cs) await Promise.all(cs.docs.map(c => updateDoc(c.ref, { [`members.${u.uid}.g`]: deleteField() }).catch(() => {})));
-    return info(u);
+    return info(u);                                                         // watchCircles() tells the families
   }
   /** Waits a few seconds for writes still on their way (when online), then signs out and wipes the phone's copy. */
   async function signOut() {
@@ -117,17 +122,19 @@ export function createCloud(cfg, opts = {}) {
     const nm = clip(name, LIMITS.name); if (!nm) throw fail("tr/no-name");
     await updateProfile(current(), { displayName: nm });
     const cs = await myCircles();
-    await Promise.all(cs.docs.map(c => updateDoc(c.ref, { [`members.${uid()}.name`]: nm })));
+    await soon(Promise.all(cs.docs.map(c => updateDoc(c.ref, { [`members.${uid()}.name`]: nm }))));
     return info(current());
   }
   /** Removes your place in your families, your saved list and the account itself. Asks for the password again first. */
   async function deleteAccount(password) {
     const u = current(); if (!u) throw fail("tr/signed-out");
     if (u.email) await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, password || ""));
-    const cs = await myCircles();
-    for (const c of cs.docs) await leaveCircle(c.id);
-    await deleteDoc(triesRef()).catch(() => updateDoc(triesRef(), { code: "" }).catch(() => {}));   // the counter of this hour stays, without the code
-    await deleteDoc(stateRef());
+    try {                                                                   // the account itself goes last, when all this has arrived
+      const cs = await myCircles();
+      for (const c of cs.docs) await leaveCircle(c.id);
+      await sent(deleteDoc(triesRef()).catch(() => updateDoc(triesRef(), { code: "" }).catch(() => {})));   // the counter of this hour stays, without the code
+      await sent(deleteDoc(stateRef()));
+    } catch (e) { throw e.code === "tr/kept" ? fail("unavailable") : e; }
     try { await deleteUser(u); } catch (e) { if (u.email || e.code !== "auth/requires-recent-login") throw e; await fbSignOut(auth); }
     await dropLocal();
   }
@@ -138,7 +145,7 @@ export function createCloud(cfg, opts = {}) {
     const d = s.data(); if (confirmed) saved = { win: d.win, n: d.n };
     return { v: d.v, data: d.data, rev: d.rev, id: d.id, ids: d.ids, n: d.n, at: ms(d.at), win: ms(d.win) };
   }
-  async function readState() { return stateOf(await getDocFromServer(stateRef()), true); }
+  async function readState() { return stateOf(await read(stateRef()), true); }
   function saveState(x) {
     const again = !saved || x.restart;
     return setDoc(stateRef(), { v: x.v, data: x.data, rev: x.rev, id: x.id, ids: x.ids, at: serverTimestamp(), win: again ? serverTimestamp() : saved.win, n: again ? 1 : saved.n + 1 });
@@ -152,12 +159,16 @@ export function createCloud(cfg, opts = {}) {
 
   // ---------------------------------------------------------------- families
   function watchCircles(cb, onError) {
-    const q = query(collection(fs(), "circles"), where("memberIds", "array-contains", uid()));
-    return onSnapshot(q, { includeMetadataChanges: true }, s => cb(s.docs.map(d => { const c = d.data({ serverTimestamps: "estimate" }); return { id: d.id, name: c.name, owner: c.owner, memberIds: c.memberIds || [], members: c.members || {}, code: c.code, codeUntil: ms(c.codeAt) + LIMITS.inviteDays * DAY }; }),
-      { cache: s.metadata.fromCache }), onError);
+    const me = uid(), q = query(collection(fs(), "circles"), where("memberIds", "array-contains", me)), sure = {}, told = {};
+    return onSnapshot(q, { includeMetadataChanges: true }, s => cb(s.docs.map(d => {
+      const c = d.data({ serverTimestamps: "estimate" }), members = c.members || {}, u = current();
+      if (!d.metadata.hasPendingWrites) sure[d.id] = c.code;                 // a new code only works once the server has it
+      if (u && u.email && (members[me] || {}).g && !s.metadata.fromCache && !told[d.id]) { told[d.id] = true; updateDoc(d.ref, { [`members.${me}.g`]: deleteField() }).catch(() => {}); }   // you added your email: no longer a guest
+      return { id: d.id, name: c.name, owner: c.owner, memberIds: c.memberIds || [], members, code: c.code, codeSure: sure[d.id] === c.code, codeUntil: ms(c.codeAt) + LIMITS.inviteDays * DAY };
+    }), { cache: s.metadata.fromCache }), onError);
   }
   const newInvite = (cid, name) => { const u = current(), who = clip(u.displayName, LIMITS.name); return Object.assign({ cid, by: u.uid, at: serverTimestamp(), name }, who ? { who } : {}); };
-  async function readCircle(cid) { const s = await getDocFromServer(circleRef(cid)); if (!s.exists()) throw fail("tr/gone"); return s.data(); }
+  async function readCircle(cid) { const s = await read(circleRef(cid)); if (!s.exists()) throw fail("tr/gone"); return s.data(); }
   /* Writes a family together with its new code. A code that another family has is refused, then another one is tried.
      A write whose answer got lost is sent again by Firebase and then refused, because it is already there: so after a refusal, look first. */
   async function withCode(cid, write) {
@@ -165,23 +176,24 @@ export function createCloud(cfg, opts = {}) {
     for (let i = 0; i < 4; i++) {
       const code = makeCode(), b = writeBatch(fs()), name = await write(b, code);
       b.set(inviteRef(code), newInvite(cid, name));
-      try { await b.commit(); return code; } catch (e) { if (!denied(e)) throw e; last = e; }
+      try { await sent(b.commit()); return code; } catch (e) { if (!denied(e)) throw e; last = e; }
       const now = await readCircle(cid).catch(() => null); if (now && now.code === code) return code;
     }
     throw last;
   }
 
+  /** kept: the family is on this phone and goes online later; its code works from then on. */
   async function createCircle(name, myName) {
-    const me = uid(), nm = clip(name, LIMITS.name) || "Family"; let refused = 0;
+    const me = uid(), nm = clip(name, LIMITS.name) || "Family"; let refused = 0, kept = false;
     for (let k = 1; k <= LIMITS.families; k++) {
       const ref = circleRef(me + "_" + k);
-      try { if ((await getDocFromServer(ref)).exists()) continue; }
+      try { if ((await read(ref)).exists()) continue; }
       catch (e) { if (!denied(e)) throw e; if (++refused === LIMITS.families) throw e; continue; }   // a family you started and left is still there for the others
       const code = await withCode(ref.id, async (b, c) => {
         b.set(ref, { name: nm, owner: me, memberIds: [me], members: { [me]: { name: clip(myName, LIMITS.name) || "Me", at: serverTimestamp() } }, code: c, codeAt: serverTimestamp(), at: serverTimestamp(), v: 2 });
         return nm;
-      });
-      return { id: ref.id, code };
+      }).catch(e => { if (e.code !== "tr/kept") throw e; kept = true; });
+      return { id: ref.id, code, kept };
     }
     throw fail("tr/too-many-families");
   }
@@ -192,21 +204,22 @@ export function createCloud(cfg, opts = {}) {
   /** Looks up one code. Each new code is written down first; more than ten in an hour are refused. */
   async function lookupCode(code) {
     const c = String(code || "").replace(/\D/g, ""); if (c.length !== 8) throw fail("tr/bad-code");
-    const t = await getDocFromServer(triesRef()), old = t.exists() ? t.data() : null;
+    const t = await read(triesRef()), old = t.exists() ? t.data() : null, note = x => inTime(setDoc(triesRef(), x), "unavailable");
+    if (t.metadata.hasPendingWrites) throw fail("unavailable");             // the last code is still on its way: until it has arrived, the invitation stays closed
     if (!old || old.code !== c) {
       const first = { code: c, n: 1, at: serverTimestamp() }, next = old && { code: c, n: old.n + 1, at: old.at }, over = !old || Date.now() - ms(old.at) >= HOUR;
       const full = old && old.n >= LIMITS.triesPerHour;
-      try { if (!over && full) throw fail("permission-denied"); await setDoc(triesRef(), over ? first : next); }
+      try { if (!over && full) throw fail("permission-denied"); await note(over ? first : next); }
       catch (e) {                                                           // the phone's clock may be wrong: the server knows whether the hour is over
         if (!denied(e)) throw e;
-        const now = await getDocFromServer(triesRef()); if (!now.exists()) throw e;
+        const now = await read(triesRef()); if (!now.exists()) throw e;
         if (now.data().code !== c) {                                         // otherwise it was written down after all
           if (over && full) throw fail("tr/too-many-tries");
-          try { await setDoc(triesRef(), over && next ? next : first); } catch (x) { throw denied(x) ? fail("tr/too-many-tries") : x; }
+          try { await note(over && next ? next : first); } catch (x) { throw denied(x) ? fail("tr/too-many-tries") : x; }
         }
       }
     }
-    const s = await getDocFromServer(inviteRef(c)); if (!s.exists()) throw fail("tr/bad-code");
+    const s = await read(inviteRef(c)); if (!s.exists()) throw fail("tr/bad-code");
     const d = s.data(), until = ms(d.at) + LIMITS.inviteDays * DAY;
     if (until < Date.now()) throw fail("tr/expired");
     return { code: c, cid: d.cid, name: d.name || "", who: d.who || "", until };
@@ -214,23 +227,23 @@ export function createCloud(cfg, opts = {}) {
   async function joinCircle(code, myName) {
     const { code: c, cid } = await lookupCode(code), me = uid(), guest = !current().email;
     try {
-      await updateDoc(circleRef(cid), {
+      await sent(updateDoc(circleRef(cid), {
         memberIds: arrayUnion(me), joinCode: c,
         [`members.${me}`]: Object.assign({ name: clip(myName, LIMITS.name) || "Me", at: serverTimestamp() }, guest ? { g: true } : {}),
-      });
+      }));
     } catch (e) {
       if (!denied(e)) throw e;
-      const again = await getDocFromServer(circleRef(cid)).catch(() => null);           // already in it? Then all is well
+      const again = await read(circleRef(cid)).catch(() => null);           // already in it? Then all is well
       if (!again || !again.exists() || !(again.data().memberIds || []).includes(me)) throw fail("tr/full-or-old");
     }
     return cid;
   }
   /* only the last one in a family can delete it; its loved ones go first, so that nothing is left behind */
   async function deleteCircle(cid, c) {
-    const people = await getDocsFromServer(peopleCol(cid));
-    await Promise.all(people.docs.map(p => deleteDoc(p.ref)));
+    const people = await readAll(peopleCol(cid));
+    await inTime(Promise.all(people.docs.map(p => deleteDoc(p.ref))), "unavailable");
     const b = writeBatch(fs()); b.delete(inviteRef(c.code)); b.delete(circleRef(cid));
-    await b.commit().catch(async e => { if (!denied(e) || (await getDocFromServer(circleRef(cid))).exists()) throw e; });
+    await sent(b.commit()).catch(async e => { if (!denied(e) || (await read(circleRef(cid))).exists()) throw e; });
   }
   /** An owner who leaves hands the family to whoever joined first and has an account. */
   async function leaveCircle(cid) {
@@ -239,20 +252,20 @@ export function createCloud(cfg, opts = {}) {
     const others = c.memberIds.filter(x => x !== me); if (!others.length) return deleteCircle(cid, c);
     const change = { memberIds: arrayRemove(me), [`members.${me}`]: deleteField() };
     if (c.owner === me) change.owner = others.find(x => !(c.members[x] || {}).g) || others[0];
-    await updateDoc(circleRef(cid), change).catch(async e => { if (!denied(e) || await readCircle(cid).then(x => x.memberIds.includes(me), x => !denied(x))) throw e; });
+    await sent(updateDoc(circleRef(cid), change)).catch(async e => { if (!denied(e) || await readCircle(cid).then(x => x.memberIds.includes(me), x => !denied(x))) throw e; });
   }
   function removeMember(cid, who) {
     return withCode(cid, async (b, code) => { const c = await readCircle(cid); b.update(circleRef(cid), { memberIds: arrayRemove(who), [`members.${who}`]: deleteField(), code, codeAt: serverTimestamp() }); b.delete(inviteRef(c.code)); return c.name; });
   }
   async function renameCircle(cid, name) {
     const nm = clip(name, LIMITS.name); if (!nm) throw fail("tr/no-name");
-    const c = await readCircle(cid), b = writeBatch(fs()); b.update(circleRef(cid), { name: nm }); b.update(inviteRef(c.code), { name: nm }); await b.commit();
+    const c = await readCircle(cid), b = writeBatch(fs()); b.update(circleRef(cid), { name: nm }); b.update(inviteRef(c.code), { name: nm }); await sent(b.commit());
   }
 
   // ---------------------------------------------------------------- loved ones shared with the family
   function noted(cid, s) { const m = {}; s.docs.forEach(d => { m[d.data().key] = d.id; }); places[cid] = m; }
   function watchPeople(cid, cb, onError) {
-    return onSnapshot(peopleCol(cid), { includeMetadataChanges: true }, s => { noted(cid, s); cb(s.docs.map(d => { const x = d.data({ serverTimestamps: "estimate" }); return Object.assign({}, x, { id: x.key, since: ms(x.at) }); }), { cache: s.metadata.fromCache }); }, onError);
+    return onSnapshot(peopleCol(cid), { includeMetadataChanges: true }, s => { noted(cid, s); cb(s.docs.map(d => { const x = d.data({ serverTimestamps: "estimate" }); return Object.assign({}, x, { id: x.key, since: ms(x.at), waits: d.metadata.hasPendingWrites }); }), { cache: s.metadata.fromCache }); }, onError);
   }
   const placeRef = (cid, key) => { const p = (places[cid] || {})[key]; if (!p) throw fail("tr/not-shared"); return doc(peopleCol(cid), p); };
   /* the name and dates; never how this person is related to you, because that is different for everyone in the family */

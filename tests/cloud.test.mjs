@@ -82,7 +82,7 @@ test("a guest joins with only a name, reads, and keeps their place after adding 
   assert.equal(await g.joinCircle(invite, "Khala Nasreen"), cid); const c = circles(alice); await until(() => c.list[0] && c.list[0].members[me.uid]); assert.equal(c.list[0].members[me.uid].g, true);
   await assert.rejects(g.createCircle("Mine", "G"), code("permission-denied")); await assert.rejects(g.newCode(cid), code("permission-denied")); await assert.rejects(g.saveState({ v: 2, data: "{}", rev: 1, id: "x", ids: "a:x", restart: true }), code("permission-denied"));
   await g.setName("Nasreen"); await until(() => c.list[0].members[me.uid].name === "Nasreen");
-  const now = await g.addEmail(mail("nasreen"), "pass-nasreen-1"); assert.equal(now.uid, me.uid); assert.equal(now.guest, false); await until(() => !c.list[0].members[me.uid].g); await g.saveState({ v: 2, data: "{}", rev: 1, id: "x", ids: "a:x", restart: true });
+  const now = await g.addEmail(mail("nasreen"), "pass-nasreen-1"); assert.equal(now.uid, me.uid); assert.equal(now.guest, false); circles(g); await until(() => !c.list[0].members[me.uid].g); await g.saveState({ v: 2, data: "{}", rev: 1, id: "x", ids: "a:x", restart: true });
   await assert.rejects(phone("guest2").guestIn("x").then(() => opened[opened.length - 1].addEmail(mail("alice"), "whatever-1")), e => /email-already-in-use/.test(e.code));
   await g.deleteAccount("pass-nasreen-1"); await until(() => !c.list[0].members[me.uid]); c.stop();
 });

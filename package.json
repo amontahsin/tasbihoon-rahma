@@ -6,6 +6,8 @@
   "scripts": {
     "build": "node tools/build-www.mjs",
     "sync": "npm run build && npx cap sync android",
+    "check:firebase": "node tools/check-firebase.mjs",
+    "check:live": "node tools/check-live.mjs",
     "test": "node --test tests/merge.test.mjs tests/sync.test.mjs",
     "test:cloud": "npx --yes firebase-tools@15.38.0 emulators:exec --project demo-tasbihoon --only auth,firestore \"node --test --test-concurrency=1 --test-force-exit tests/rules.test.mjs tests/cloud.test.mjs\"",
     "test:app": "npx --yes firebase-tools@15.38.0 emulators:exec --project demo-tasbihoon --only auth,firestore \"node --test --test-force-exit tests/app.e2e.mjs\""

@@ -1,9 +1,10 @@
 // Builds www/ (the installed app) from prototype.html (the clickable prototype source).
 // The app must work with no internet, so the fonts are copied into www/fonts and nothing is loaded from the web.
 // With TR_WEB=1 it builds web/ instead: version 2 as a page that opens from an invite link on any phone, with nothing to install.
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { firebaseConfig } from "./web-config.mjs";
 
 const root = new URL("../", import.meta.url);
 const src = readFileSync(new URL("prototype.html", root), "utf8");
@@ -57,7 +58,7 @@ const version = (process.env.VERSION_NAME || "1.0").replace(/[^0-9A-Za-z.\-]/g, 
 // The Firebase web config comes from FIREBASE_WEB_CONFIG (JSON) or firebase/web-config.json. Without one, the app says accounts are not switched on.
 rmSync(new URL("cloud.js", www), { force: true });
 const hash = (...parts) => { const h = createHash("sha256"); parts.forEach(x => h.update(x)); return h.digest("hex").slice(0, 10); };
-let cloudHead = "", cloudFile = "cloud.js";
+let cloudHead = "", cloudTag = "", cloudFile = "cloud.js";
 if (process.env.TR_CLOUD || WEB) {
   const esbuild = await import("esbuild");
   const built = await esbuild.build({
@@ -66,28 +67,25 @@ if (process.env.TR_CLOUD || WEB) {
   });
   if (WEB) cloudFile = `cloud-${hash(built.outputFiles[0].contents)}.js`;       // a new name for each version, so a browser never mixes an old one with a new page
   writeFileSync(new URL(cloudFile, www), built.outputFiles[0].contents);
-  // Either JSON or the "const firebaseConfig = { apiKey: "...", ... };" block exactly as the Firebase console shows it.
-  let fb = null;
-  const cfgFile = new URL("firebase/web-config.json", root);
-  const cfgText = process.env.FIREBASE_WEB_CONFIG || (existsSync(cfgFile) ? readFileSync(cfgFile, "utf8") : "");
-  if (cfgText.trim()) {
-    fb = {};
-    for (const [, k, v] of cfgText.matchAll(/["']?\b(apiKey|authDomain|projectId|storageBucket|messagingSenderId|appId)["']?\s*:\s*["']([\w.:\-]+)["']/g)) fb[k] = v;
-    if (!fb.apiKey || !fb.projectId || !fb.appId) throw new Error("the Firebase web config needs apiKey, projectId and appId");
-  }
+  const fb = firebaseConfig();
   const emu = process.env.TR_EMULATOR ? { auth: "http://127.0.0.1:9099", firestoreHost: "127.0.0.1", firestorePort: 8080 } : null;
   // where invite links lead: only set this when the web version is really online; without it an invite holds only the code
   const link = WEB ? "" : (process.env.TR_WEB_URL || "").trim();
   if (link && !/^https:\/\/[\w.\-/]+\/$/.test(link)) throw new Error("TR_WEB_URL must be an https address that ends with /");
-  cloudHead = `<script>window.TR_CLOUD = true; window.TR_FIREBASE = ${JSON.stringify(fb)};${emu ? ` window.TR_EMULATOR = ${JSON.stringify(emu)};` : ""}${WEB ? " window.TR_WEB = true;" : ""}${link ? ` window.TR_WEB_URL = ${JSON.stringify(link)};` : ""}</script>\n<script src="${cloudFile}"></script>\n`;
+  cloudHead = `<script>window.TR_CLOUD = true; window.TR_FIREBASE = ${JSON.stringify(fb)};${emu ? ` window.TR_EMULATOR = ${JSON.stringify(emu)};` : ""}${WEB ? " window.TR_WEB = true;" : ""}${link ? ` window.TR_WEB_URL = ${JSON.stringify(link)};` : ""}</script>\n`;
+  cloudTag = `<script src="${cloudFile}"></script>\n`;
   console.log(`version 2 build: ${out}${cloudFile} written; Firebase ${fb ? "project " + fb.projectId : "not set up"}${emu ? ", emulators" : ""}`);
 }
 
 // ---- the web version: icons, a manifest and a small service worker, so that it can sit on the Home Screen and opens without internet
 const ABOUT = "Read dhikr and dua together for the loved ones who have passed away.";
 const icons = ["icon-180.png", "icon-192.png", "icon-512.png"];
-let webHead = "";
+let webHead = "", splash = "";
 if (WEB) {
+  // on a slow connection the page takes a while: until the app draws its first screen, its name is there instead of an empty page
+  splash = `<div id="boot"><style>#boot{position:fixed;inset:0;z-index:999;display:grid;place-content:center;justify-items:center;gap:18px;background:#F3F6F4;color:#0D3B34;font:700 22px system-ui,sans-serif}
+#boot i{width:26px;height:26px;border-radius:50%;border:3px solid currentColor;border-right-color:transparent;animation:boot 1s linear infinite}@keyframes boot{to{transform:rotate(1turn)}}
+@media(prefers-color-scheme:dark){#boot{background:#0C1416;color:#CFE6DF}}@media(prefers-reduced-motion:reduce){#boot i{animation-duration:6s}}</style>Tasbihoon Rahma<i></i></div>\n`;
   for (const f of icons) copyFileSync(new URL("resources/web/" + f, root), new URL(f, www));
   const icon = (size, purpose) => ({ src: `icon-${size}.png`, sizes: `${size}x${size}`, type: "image/png", purpose });
   writeFileSync(new URL("manifest.webmanifest", www), JSON.stringify({
@@ -110,6 +108,9 @@ ${at ? `<meta property="og:url" content="${at}">\n<meta property="og:image" cont
 <script>if (!/iPad|iPhone|iPod/.test(navigator.userAgent) && !(navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) document.head.insertAdjacentHTML("beforeend", '<link rel="manifest" href="manifest.webmanifest">');</script>
 `;
 }
+// two pages: the store version keeps everything on the phone, and a build with accounts has more to explain
+const privacy = "https://amontahsin.github.io/tasbihoon-rahma/" + (cloudHead ? "privacy-online.html" : "privacy.html");
+const pageId = WEB ? hash(head, body, splash, webHead, cloudHead, cloudTag, version) : "";
 const html = `<!doctype html>
 <html lang="en" class="appmode${WEB ? " web" : ""}">
 <head>
@@ -117,14 +118,14 @@ const html = `<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 ${WEB ? `<meta name="theme-color" content="#F3F6F4" media="(prefers-color-scheme: light)">\n<meta name="theme-color" content="#0C1416" media="(prefers-color-scheme: dark)">` : `<meta name="theme-color" content="#0D3B34">`}
 <title>Tasbihoon Rahma</title>
-<script>window.TR_APP = true; window.TR_OFFLINE = true; window.TR_VERSION = "${version}"; window.TR_PRIVACY_URL = "https://amontahsin.github.io/tasbihoon-rahma/privacy.html";</script>
-${webHead}${cloudHead}<style>
+<script>window.TR_APP = true; window.TR_OFFLINE = true; window.TR_VERSION = "${version}"; window.TR_PRIVACY_URL = "${privacy}";</script>
+${WEB ? `<meta name="page-id" content="${pageId}">\n` : ""}${webHead}${cloudHead}${WEB ? "" : cloudTag}<style>
 ${fontCss}</style>
 ${head}
 </head>
 <body>
-${body}
-</body>
+${WEB ? splash + cloudTag : ""}${body}
+${WEB ? `<script>document.getElementById("boot").remove();</script>\n` : ""}</body>
 </html>
 `;
 mkdirSync(www, { recursive: true });
@@ -133,7 +134,12 @@ if (WEB) {
   const core = [cloudFile, "manifest.webmanifest", ...icons], V = "tr-app-" + hash(html, ...core.map(f => readFileSync(new URL(f, www))));
   writeFileSync(new URL("sw.js", www), `// Made by tools/build-www.mjs. Keeps this version of the page on the phone, so that it opens without internet.
 const V = "${V}", FONTS = "tr-app-fonts", CORE = ${JSON.stringify(["./", ...core])};
-self.addEventListener("install", e => e.waitUntil(caches.open(V).then(c => c.addAll(CORE.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())));
+self.addEventListener("install", e => e.waitUntil(caches.open(V).then(async c => {
+  await c.addAll(CORE.map(u => new Request(u, { cache: "reload" })));
+  // just after an update a server may still answer with the page before: then the phone stays on its complete old version, and the browser tries again later
+  if (!(await (await c.match("./")).text()).includes('content="${pageId}"')) { await caches.delete(V); throw new Error("the new page is not there yet"); }
+  await self.skipWaiting();
+})));
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("tr-app-") && k !== V && k !== FONTS).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {
   const q = e.request; if (q.method !== "GET" || !q.url.startsWith(self.registration.scope)) return;          // what goes to Firebase is not touched

@@ -72,7 +72,7 @@ export function createSync({ cloud, store, list, on, online, time, rand = Math.r
       if (r.lost) { rec = { uid, key: word(6), mine: "", rev: 0, head: "", base: EMPTY, up: null }; unsure = true; } else { kept = r; rec = Object.assign({}, r); }
       maybe = true; watch();
     } else { other = !!r; first(!!opt.fresh); }
-    tell();
+    later("slow", tell, SLOW + 100); tell();                            // no answer after a while: say so
   }
   /* the first time this account is used on this phone */
   async function first(fresh) {
